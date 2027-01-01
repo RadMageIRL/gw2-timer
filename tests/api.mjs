@@ -196,6 +196,59 @@ await test('a request with no answer times out after 8 s and is tried again; it 
   assert.deepEqual([fetch.calls.length, done && done.error], [4, 'timeout']);
 });
 
+await test('an order book gets 15 s a try and at most 3 tries, says each try, and ends with a clear error; nothing else gets longer', async () => {
+  assert.deepEqual(Api.BOOK, { timeoutMs: 15000, backoff: [2000, 4000] });
+  const clock = fakeClock(), fetch = fakeFetch(() => 'hold');
+  const c = Api.createClient({ fetch, ...clock });
+  const said = []; let done = null;
+  c.listings(19721, { onRetry: (r) => said.push(r) }).then((r) => { done = r; });
+  await clock.advance(14999);
+  assert.deepEqual([fetch.calls.length, said.length, done], [1, 0, null], 'still waiting just before 15 s');
+  await clock.advance(1);
+  assert.deepEqual(said, [{ error: 'timeout', next: 2, of: 3 }]);
+  await clock.advance(1999); assert.equal(fetch.calls.length, 1);
+  await clock.advance(1); assert.equal(fetch.calls.length, 2, 'the second try after 2 s');
+  await clock.advance(15000 + 3999); assert.equal(fetch.calls.length, 2);
+  await clock.advance(1); assert.equal(fetch.calls.length, 3, 'the third after 4 s');
+  assert.deepEqual(said[1], { error: 'timeout', next: 3, of: 3 });
+  await clock.advance(14999); assert.equal(done, null);
+  await clock.advance(1);
+  assert.deepEqual(done, { ok: false, error: 'timeout', tries: 3 }, '51 s at the very worst');
+  await clock.advance(120000);
+  assert.deepEqual([fetch.calls.length, said.length, clock.pending()], [3, 2, 0], 'and then it stops');
+});
+
+await test('an order book that takes 14 s arrives with one request; a price that takes as long is still given up at 8 s', async () => {
+  const clock = fakeClock();
+  const slow = (body) => ({ later: new Promise((r) => clock.setTimeout(() => r(json(200, body)), 14000)) });
+  const fetch = fakeFetch((url) => slow(/listings/.test(url) ? { id: 5, buys: [], sells: [] } : [priceRow(5)]));
+  const c = Api.createClient({ fetch, ...clock });
+  let book = null; c.listings(5).then((r) => { book = r; });
+  await clock.advance(14001);
+  assert.deepEqual([book && book.ok, fetch.calls.length], [true, 1]);
+  c.prices([5]);
+  await clock.advance(8000 + 2000);
+  assert.equal(fetch.calls.length, 3, 'the price was asked for again after 8 s and 2 s');
+});
+
+await test('an order book: 429, 5xx and network errors are tried 3 times and counted; a refusal is not; cancelling ends it without another word', async () => {
+  for (const [fail, error] of [[json(429, {}), 'rate-limited'], [json(503, {}), 'server'], ['throw', 'network']]) {
+    const clock = fakeClock(), fetch = fakeFetch(() => fail);
+    let done = null;
+    Api.createClient({ fetch, ...clock }).listings(5).then((r) => { done = r; });
+    await clock.advance(6010);
+    assert.deepEqual([fetch.calls.length, done && done.error, done && done.tries], [3, error, 3]);
+  }
+  const clock = fakeClock(), fetch = fakeFetch(() => json(400, {}));
+  const r = await Api.createClient({ fetch, ...clock }).listings(5);
+  assert.deepEqual([fetch.calls.length, r.error, 'tries' in r], [1, 'http', false]);
+  const c2 = fakeClock(), f2 = fakeFetch(() => 'hold'), ctl = new AbortController(), said = [];
+  let end = null;
+  Api.createClient({ fetch: f2, ...c2 }).listings(5, { signal: ctl.signal, onRetry: (x) => said.push(x) }).then((x) => { end = x; });
+  await c2.advance(5000); ctl.abort(); await c2.advance(60000);
+  assert.deepEqual([end.error, said.length, f2.calls.length], ['aborted', 0, 1]);
+});
+
 await test('cancelling stops queued requests from ever being sent and ends those in flight; a cancelled batch is "aborted", not an error to show', async () => {
   const clock = fakeClock(), fetch = fakeFetch(() => 'hold');
   const c = Api.createClient({ fetch, ...clock });

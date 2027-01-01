@@ -1,13 +1,13 @@
 {
   "format": 1,
-  "asOf": "2026-11-15T23:34:27Z",
-  "build": 210361,
+  "asOf": "2027-01-01T01:18:05Z",
+  "build": 211934,
   "lang": "en",
   "source": "api.guildwars2.com: the ids in /v2/commerce/prices, named by /v2/items (English)",
-  "count": 27983,
-  "pricedIds": 28009,
-  "noItemRecord": 26,
+  "count": 28004,
+  "pricedIds": 28029,
+  "noItemRecord": 25,
   "emptyName": 0,
-  "bytes": 1136734,
-  "sha256": "92cd32b03719dcb63ae3f2981596c5a26dcf8e9a44e9de9c7f78f6ee0152caca"
+  "bytes": 1137475,
+  "sha256": "43eee03a6d9b792c577ed9d222a2291ea2c9e0ab8fda1d85b768a46b427dd4c8"
 }

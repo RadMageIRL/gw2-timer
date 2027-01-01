@@ -570,7 +570,7 @@ check('Schedule notes: closed at first; then the revision, review dates, counts 
     assert.deepEqual(await page.eval("[...document.querySelectorAll('#notes-uncertain li')].map((li) => li.dataset.id)").then((a) => a.slice().sort()), uncertain.map((e) => e.id).sort());
     assert.equal(await text(page, '#notes-uncertain li[data-id="shackles-of-the-ancients"] .rule'), "Eternity's Garden: every 2 h from 01:15 UTC, runs about 25 min.");
     assert.equal(await text(page, '#notes-uncertain li[data-id="shackles-of-the-ancients"] .badge'), 'Disputed');
-    assert.match(await text(page, '.notes-key'), /documentation check, not an in-game check/);
+    assert.match(await text(page, '.notes-key'), /rests on the wiki\. It is a documentation check, not independent confirmation and not an in-game check/);
     // An adjusted time shows beside the default.
     await click(page, '#next-list .row[data-id="shackles-of-the-ancients"] [data-adjust]'); await settle();
     await click(page, '[data-adj-nudge="shackles-of-the-ancients:-5"]'); await settle();
@@ -661,7 +661,7 @@ check('Share and Buy me a coffee, as on FFXI Timer: in the header, footer and Ab
   page = await open({ at: utc('2026-10-25T23:50:00Z'), width: 390, height: 844, mobile: true });
   try {
     const r = await page.eval("[...document.querySelectorAll('.topbar .share-links button, .topbar .share-links a')].map((x) => Math.round(x.getBoundingClientRect().height))");
-    assert.deepEqual(r, [36, 36]);
+    assert.deepEqual(r, [36, 36, 36]);
     assert.equal(await page.eval("document.querySelector('.topbar .share-links').getBoundingClientRect().top >= document.querySelector('.brand .tag').getBoundingClientRect().bottom"), true, 'under the tagline');
   } finally { await page.close(); }
 });
@@ -1200,7 +1200,7 @@ check('Link: #event/<id> opened directly shows the event over the reader\'s own 
       assert.equal(d.open, true, tz);
       assert.equal(d.title, 'Tequatl the Sunless');
       assert.match(d.when, new RegExp(`^Next scheduled start: ${start} \\(00:00 UTC\\), in (10m 00|9m 5\\d)s\\.$`), `${tz}: ${d.when}`);
-      assert.match(d.facts, /^Where Sparkfly Fen, Core Tyria How often Daily at 00:00, 03:00, 07:00, 11:30, 16:00, 19:00 UTC, runs about 30 min\. How sure Documented: at least two independent written sources agree on this time\. It has not been checked in game\.$/);
+      assert.match(d.facts, /^Where Sparkfly Fen, Core Tyria How often Daily at 00:00, 03:00, 07:00, 11:30, 16:00, 19:00 UTC, runs about 30 min\. How sure Documented: the Guild Wars 2 Wiki gives this time and a second written source, also from or based on the wiki, agrees\. It has not been checked in game\.$/);
       assert.match(await text(page, '#event-dialog .ed-live'), /^Scheduled, not live: the game has no public live-event feed/, 'scheduled, never presented as live');
       assert.equal(d.why, '', 'it is in the lists, so no note');
       assert.equal(d.active, 'event-dialog-title', 'focus on the name');
@@ -2596,6 +2596,11 @@ check('desktop screenshot for visual review', async () => {
 
 const { marketChecks } = await import('./smoke-market.mjs');
 marketChecks({ check, open, click, text, key, settle, sleep, utc, unexpected, lowContrast, BASE, ROOT, DIR, SHOTS, VERSION, reminders: { RSET, ON, PREFS, LISTEN, BLOCK_STORAGE, FAIL_WRITES, trayState } });
+
+// ---- v0.5.1: Streamer Mode, the dialog and the overlay page (tests/smoke-streamer.mjs) ----
+
+const { streamerChecks } = await import('./smoke-streamer.mjs');
+streamerChecks({ check, open, click, text, key, settle, sleep, utc, unexpected, lowContrast, BASE, DIR, SHOTS, skew: { url: SKEWED, set: (ms) => { skewMs = ms; } }, LONG: 'long' });
 
 // ---- Run ----
 

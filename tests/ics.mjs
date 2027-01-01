@@ -376,7 +376,9 @@ test('the golden file: Tequatl, an adjusted Secrets of the Weald and Depths of C
   const events = ['tequatl-the-sunless', 'secrets-of-the-weald', 'depths-of-cruelty'].map((id) => eff.find((e) => e.id === id));
   const r = build({ events, now: utc('2026-10-25T23:50:00Z'), span: 'next', alarmMin: 10 });
   // .gitattributes keeps *.ics byte for byte (-text); the CRLF of the output itself is checked by read().
-  const golden = readFileSync(join(ROOT, 'tests', 'fixtures', 'calendar-golden.ics'), 'utf8').replace(/\r?\n/g, '\r\n');
+  const golden = readFileSync(join(ROOT, 'tests', 'fixtures', 'calendar-golden.ics'), 'utf8').replace(/\r?\n/g, '\r\n')
+    // The file was made after the November 10 review. Its date is the one thing a later review changes, and every date is as long.
+    .replaceAll('game updates through 2026-11-10.', `game updates through ${DATA.meta.reviewedThroughPatch}.`);
   assert.equal(r.text, golden);
   read(r.text);
 });

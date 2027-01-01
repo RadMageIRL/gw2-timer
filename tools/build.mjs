@@ -22,6 +22,8 @@ export const SITE_FILES = [
   'js/ics.js',
   // v0.4.0: the Trading Post. app.js loads these the first time the Trading Post opens, never with the timer.
   'js/money.js', 'js/catalog.js', 'js/api.js', 'js/market.js', 'data/tp-items.json',
+  // Streamer Mode: app.js loads these the first time it is opened; overlay.html is the page OBS shows.
+  'js/streamer-core.js', 'js/streamer-source.js', 'js/streamer-dialog.js', 'js/overlay.js', 'overlay.html', 'overlay.css',
 ];
 
 export function build(outDir = join(ROOT, 'dist')) {

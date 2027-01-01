@@ -3,10 +3,10 @@
 // Python code from the wiki's event timer data, the wiki's World boss grid, and the official API.
 // The time-zone tests in tests/tz.mjs run at the end, once per zone, as child processes.
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync, readdirSync, statSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, statSync, mkdtempSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, dirname, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 
@@ -19,11 +19,12 @@ const Clock = require('../js/clock.js');
 const DATA = require('../events-data.js');
 const D = await import('../tools/lib/dataset.mjs');
 const { buildEvents } = await import('../tools/build-events.mjs');
-const { recordReview, scanText, terms, patchId, feedItems } = await import('../tools/patch-review.mjs');
+const { recordReview, scanText, terms, patchId, feedItems, wikiIds, fetchVerdict, verdictText } = await import('../tools/patch-review.mjs');
 const { recordEvidence, deltaMinutes } = await import('../tools/verify.mjs');
 const { report } = await import('../tools/verification-report.mjs');
 const { checkWaypoints } = await import('../tools/check-waypoints.mjs');
 const { SITE_FILES } = await import('../tools/build.mjs');
+const { tooSlow, median } = await import('./lib/speed.mjs');
 const Reminders = createRequire(import.meta.url)('../js/reminders.js');
 const { renderEventIndex, applyEventIndex, currentEventIndex, cadence, START: EVENT_INDEX_START } = await import('../tools/lib/event-index.mjs');
 
@@ -577,10 +578,142 @@ test('feed items are read from RSS with their text and dates', () => {
   assert.equal(items[0].pubMs, utc('2026-10-13T16:06:21Z'));
 });
 
+// ---- A source that was not read is never a clean result (v0.5.1) ----
+
+const FEED_ITEM = (title) => `<item><title>${title}</title><link>https://en-forum.guildwars2.com/topic/1-x/</link><description>Text</description><pubDate>Tue, 10 Nov 2026 17:00:00 +0000</pubDate></item>`;
+const GOT = { notes: FEED_ITEM('Game Update Notes: November 10, 2026'), news: FEED_ITEM('News'), devTracker: FEED_ITEM('Dev'), build: '{"id":1}', wiki: ['2026-11-10'] };
+const LAST = '2026-11-10';
+
+test('patch review: only when every source was read, back to the last review, is "nothing newer" a clean result', () => {
+  const v = fetchVerdict(GOT, {}, LAST);
+  assert.deepEqual([v.complete, v.updates, v.problems, v.build], [true, [], [], 1]);
+  assert.equal(verdictText(v, LAST), 'COMPLETE: every source was read. No game update is newer than 2026-11-10.');
+  // Each source in turn: not read (with its reason), empty, or something that is not the source (a block page).
+  const page = '<html><title>Just a moment...</title></html>';
+  const broken = { notes: [undefined, '', page], news: [undefined, '', page], devTracker: [undefined, '', page], build: [undefined, '', page, '{}'], wiki: [undefined, null] };
+  for (const [k, values] of Object.entries(broken)) for (const x of values) {
+    const b = fetchVerdict({ ...GOT, [k]: x }, x ? {} : { [k]: 'HTTP 403' }, LAST), said = verdictText(b, LAST);
+    assert.deepEqual([b.complete, b.problems.length], [false, 1], `${k}: ${x}`);
+    assert.match(said, /^INCOMPLETE: this is not a clean result\. No update newer than 2026-11-10 was found in what could be read, which does not mean there is none\./, k);
+    if (!x) assert.ok(said.includes('(HTTP 403)'), `${k}: the reason`);
+  }
+  assert.equal(fetchVerdict({ ...GOT, notes: page }, {}, LAST).problems[0], "ArenaNet's update notes feed held no update notes this tool can recognize", 'a block page is named for what it is');
+  // A feed that starts after the last review may have dropped updates in between.
+  const short = fetchVerdict({ ...GOT, notes: FEED_ITEM('Game Update Notes: December 17, 2026') }, {}, LAST);
+  assert.deepEqual([short.complete, short.updates.map((u) => u.id)], [false, ['2026-12-17']]);
+  assert.match(short.problems[0], /starts at 2026-12-17, after the last review \(2026-11-10\)/);
+});
+
+test('patch review: an update only one source knows is found, and the two lists are joined by date', () => {
+  const v = fetchVerdict({ ...GOT, notes: GOT.notes + FEED_ITEM('Game Update Notes: November 17, 2026'), wiki: ['2026-11-09', '2026-11-10', '2026-11-16', '2026-11-17'] }, {}, LAST);
+  assert.deepEqual(v.updates.map((u) => [u.id, Boolean(u.item), u.wiki]), [['2026-11-16', false, true], ['2026-11-17', true, true]]);
+  assert.equal(verdictText(v, LAST), 'COMPLETE: every source was read. 2 updates are newer than 2026-11-10 and not reviewed: 2026-11-16, 2026-11-17.');
+  const blocked = fetchVerdict({ ...GOT, notes: undefined, wiki: ['2026-11-16'] }, {}, LAST);
+  assert.match(verdictText(blocked, LAST), /^INCOMPLETE: this is not a clean result\. 1 update is newer than 2026-11-10 and not reviewed: 2026-11-16\./);
+});
+
+test('patch review: the wiki\'s list is read only from an answer that is one', () => {
+  const list = (titles, more) => JSON.stringify({ query: { allpages: titles.map((title) => ({ title })) }, ...more });
+  assert.deepEqual(wikiIds(list(['Game updates/2026-12-08', 'Game updates/2026-11-10', 'Game updates/December 2026'])), ['2026-11-10', '2026-12-08']);
+  assert.deepEqual(wikiIds(list([])), [], 'a year with no updates yet is an answer');
+  for (const bad of ['', '<html>', '{}', '{"query":{}}', '{"error":{}}', list(['Game updates/2026-12-08'], { continue: { apcontinue: 'x' } })]) assert.equal(wikiIds(bad), null, bad);
+});
+
+test('patch review, run as a command: blocked, it exits 3 and never says nothing is newer; with every source read it exits 0', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gw2-timer-review-'));
+  try {
+    for (const d of ['tools', 'data', 'js']) cpSync(join(ROOT, d), join(dir, d), { recursive: true });
+    const last = SOURCE.meta.reviewedThroughPatch, [y, m, d] = last.split('-').map(Number);
+    const title = `Game Update Notes: ${new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' }).format(Date.UTC(y, m - 1, d))} ${d}, ${y}`;
+    const run = (mode) => {
+      writeFileSync(join(dir, 'mock.mjs'), `const mode = ${JSON.stringify(mode)}, item = ${JSON.stringify(FEED_ITEM(title))};
+globalThis.fetch = async (u) => { u = String(u); const say = (status, t) => ({ ok: status === 200, status, text: async () => t });
+  if (mode === 'down') throw new TypeError('fetch failed');
+  if (u.includes('en-forum') && !mode.startsWith('open')) return say(403, 'Just a moment...');
+  if (u.includes('/v2/build')) return say(200, '{"id":5}');
+  if (u.includes('api.php')) return say(200, JSON.stringify({ query: { allpages: [{ title: 'Game updates/${last}' }].concat(mode.includes('wiki') ? [{ title: 'Game updates/${NEXT_PATCH}' }] : []) } }));
+  if (u.includes('action=raw')) return mode.endsWith('page-down') ? say(500, '') : say(200, 'The Octovine now starts five minutes earlier.');
+  return say(200, item); };`);
+      const r = spawnSync(process.execPath, ['--import', pathToFileURL(join(dir, 'mock.mjs')).href, join(dir, 'tools', 'patch-review.mjs'), 'fetch'], { cwd: dir, encoding: 'utf8' });
+      return { code: r.status, out: r.stdout + r.stderr };
+    };
+    for (const mode of ['down', 'blocked', 'wiki', 'wiki-page-down', 'open-wiki-page-down']) {
+      const r = run(mode);
+      assert.equal(r.code, 3, `${mode}: ${r.out}`);
+      assert.ok(r.out.includes('INCOMPLETE: this is not a clean result.') && !/COMPLETE: every source|No game update/.test(r.out), `${mode}: ${r.out}`);
+      if (mode === 'wiki') {
+        assert.ok(r.out.includes(`${NEXT_PATCH}: notes from the wiki's copy`), r.out);
+        assert.match(readFileSync(join(dir, 'local', 'patches', NEXT_PATCH, 'notes.txt'), 'utf8'), /the wiki's copy, not ArenaNet's own page[\s\S]*Octovine/);
+      }
+      if (mode.endsWith('page-down')) assert.ok(r.out.includes(`${NEXT_PATCH}: NOTES NOT READ`) && r.out.includes(`the notes of ${NEXT_PATCH} were not read`), r.out);
+    }
+    const open = run('open');
+    assert.deepEqual([open.code, open.out.includes(`COMPLETE: every source was read. No game update is newer than ${last}.`)], [0, true], open.out);
+    // A scan of notes that are not there is an error, not "no hits".
+    const scan = (id) => spawnSync(process.execPath, [join(dir, 'tools', 'patch-review.mjs'), 'scan', id], { cwd: dir, encoding: 'utf8' });
+    assert.equal(scan('2031-01-01').status, 1, 'never fetched');
+    writeFileSync(join(dir, 'local', 'patches', NEXT_PATCH, 'notes.txt'), '\n');
+    const empty = scan(NEXT_PATCH);
+    assert.ok(empty.status === 1 && /nothing to scan/.test(empty.stderr), empty.stdout + empty.stderr);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a review that could not read a source says so in its record and its result', () => {
+  const rec = (notRead) => { const s = copy(SOURCE), p = copy(PATCHES); recordReview(s, p, { id: NEXT_PATCH, title: 'x', url: 'https://wiki.guildwars2.com/', notRead, date: NEXT_DAY }); return p.reviews.at(-1); };
+  const part = rec(['the forum (HTTP 403)']);
+  assert.deepEqual([part.notRead, part.result], [['the forum (HTTP 403)'], 'no schedule changes found in what was read']);
+  assert.ok(!('notRead' in rec([])) && rec([]).result === 'no schedule changes found');
+  const now = PATCHES.reviews.filter((r) => r.reviewedOn === '2026-12-31');
+  assert.equal(now.length, 9);
+  for (const r of now) assert.ok(r.notRead.length && /in what was read$/.test(r.result) && r.url.startsWith('https://wiki.guildwars2.com/wiki/Game_updates/'), r.id);
+});
+
+test('"upcoming" looks ahead of the last review', () => {
+  assert.ok(PATCHES.upcoming.length);
+  for (const u of PATCHES.upcoming) assert.ok(/^\d{4}-\d{2}(-\d{2})?$/.test(u.date) && u.date > SOURCE.meta.reviewedOn && /^https:/.test(u.source), u.date);
+});
+
+// ---- Sources that share an origin are not called independent (v0.5.1) ----
+
+test('source origins: a source based on another has its origin, pages of one site share it, and another site has its own', () => {
+  const o = (ref) => D.sourceOrigin(SOURCE.sources, ref);
+  assert.deepEqual(['qjv-8e09f2b6', 'qjv-24c30643', 'wiki-widget-rev3217039', 'wiki-world-boss-2026-10-06', 'anet-news-2026-09-08'].map(o),
+    ['wiki.guildwars2.com', 'wiki.guildwars2.com', 'wiki.guildwars2.com', 'wiki.guildwars2.com', 'www.guildwars2.com']);
+});
+test('derivedFrom must name an original source, sit on a first listing, and say how it is known', () => {
+  const set = (id, o) => errorsAfter((s) => { Object.assign(s.sources[id], o); });
+  assert.equal(set('qjv-8e09f2b6', {}), '');
+  for (const from of ['nowhere', 'qjv-8e09f2b6', 'wiki-widget-rev3217039']) assert.match(set('qjv-8e09f2b6', { derivedFrom: from }), /derivedFrom must name the first listing of an original source/, from);
+  assert.match(set('qjv-24c30643', { derivedFrom: 'wiki-widget-v5.4', derivedNote: 'x' }), /belongs on the first listing/);
+  assert.match(set('qjv-8e09f2b6', { derivedNote: '' }), /needs a derivedNote/);
+});
+test('no page, tool output or README line calls the schedule\'s sources independent, and the README\'s counts are the data\'s', () => {
+  const documented = SOURCE.events.filter((e) => e.verification.status === 'documented');
+  const refs = (e) => e.verification.evidence.filter((x) => x.agrees).map((x) => x.ref);
+  const origins = (e) => new Set(refs(e).map((r) => D.sourceOrigin(SOURCE.sources, r)));
+  const twoPages = documented.filter((e) => refs(e).includes('wiki-world-boss-2026-10-06')).length;
+  // The day an event gains a source of another origin, these words have to change with it.
+  assert.ok(documented.every((e) => origins(e).size === 1 && origins(e).has('wiki.guildwars2.com')), 'every documented time rests on the wiki');
+  if (!SOURCE.events.some((e) => e.verification.evidence.some((x) => x.kind === 'in-game'))) assert.ok(file('index.html').includes('no time has been checked in game yet'));
+  else assert.ok(!file('index.html').includes('no time has been checked in game yet'), 'About must stop saying so');
+  const readme = file('README.md');
+  assert.ok(readme.includes(`For ${twoPages} events that is another wiki page; for the other ${documented.length - twoPages} it is qjv/event-timers, which is based on the wiki.`));
+  const r = report(SOURCE, PATCHES, LOCK, '0.1.0', '2026-10-25');
+  assert.ok(r.includes(`independent origins: 0 of ${documented.length}. The rest rest on one: wiki.guildwars2.com.`), r.split('\n').slice(0, 12).join('\n'));
+  for (const [name, t] of [['index.html', file('index.html')], ['js/app.js', file('js/app.js')], ['README.md', readme], ['NOTICE', file('NOTICE')]]) assert.ok(!/independent (?:written |community )?(?:sources?|schedule)/i.test(t.replace('It is not an independent source.', '')), name);
+});
+
+test('the README gives the item list\'s real count, date and whole-market requests', () => {
+  const lock = json('data/tp-items.lock.json'), readme = file('README.md');
+  const on = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(Date.parse(lock.asOf));
+  assert.ok(readme.includes(`The list holds the ${lock.count.toLocaleString('en-US')} items that had a Trading Post price on ${on} (UTC).`));
+  assert.ok(readme.includes(`asks for every price (${Math.ceil(lock.count / 200)} requests,`));
+});
+
 test('the report keeps the patch review date and the verification date apart and lists each status', () => {
   const r = report(SOURCE, PATCHES, LOCK, '0.1.0', '2026-10-25');
   assert.ok(r.includes(`Latest patch review: ${SOURCE.meta.reviewedThroughPatch} `) && r.includes(`reviewed ${SOURCE.meta.reviewedOn}`));
-  assert.ok(r.includes(`Last direct or independently sourced verification: ${SOURCE.meta.verifiedOn}`));
+  assert.ok(r.includes(`Last check against a source or in game: ${SOURCE.meta.verifiedOn}`));
   assert.match(r, /Last in-game verification: none yet/);
   assert.match(r, /## Disputed \(sources disagree\): 2/);
   assert.match(r, /## Unverified: 2/);
@@ -705,7 +838,8 @@ test(`the tagline, About, README and every asset say v${VERSION}, the newest ver
   assert.ok(html.includes(`<h2 id="about-title">GW2 Timer v${VERSION}</h2>`));
   assert.match(file('README.md'), new RegExp(`^# GW2 Timer v${VERSION.replace(/\./g, '\\.')}\\n`));
   const assets = [...html.matchAll(/(?:src|href)="((?:js\/[^"]+\.js|style\.css)[^"]*)"/g)].map((m) => m[1]);
-  assert.equal(assets.length, 11); // the stylesheet and ten scripts (search.js since v0.3.0 Phase C, link.js since Phase D, reminders.js since Phase E, ics.js since v0.4.0 Phase B)
+  assert.equal(assets.length, 11); // Streamer Mode's files are not among them: they load when it is opened (v0.5.1).
+  // the stylesheet and ten scripts (search.js since v0.3.0 Phase C, link.js since Phase D, reminders.js since Phase E, ics.js since v0.4.0 Phase B)
   for (const a of assets) assert.ok(a.endsWith(`?v=${VERSION}`), a);
 });
 // v0.5.0 release candidate: axe-core (Lighthouse's engine) found "Copy link", "Copy chat code" and the Adjust
@@ -795,7 +929,7 @@ test('one canonical URL, and Open Graph and the JSON-LD point at the same addres
 test('the description and the link preview metadata are complete and agree with each other', () => {
   const d = meta('description');
   assert.ok(d.length >= 70 && d.length <= 160, `description is ${d.length} characters`);
-  assert.ok(d.startsWith('Guild Wars 2 ') && d.includes('world boss') && d.includes('meta-event'), d);
+  for (const w of ['world boss', 'meta-event', 'local time', 'reminders', 'calendar export', 'Trading Post']) assert.ok(d.startsWith('Guild Wars 2 ') && d.includes(w), `${w}: ${d}`);
   assert.ok(!/\bv?\d+\.\d+/.test(d), 'no version number');
   assert.equal(meta('og:type'), 'website');
   assert.equal(meta('og:site_name'), 'RadMage Labs');
@@ -813,12 +947,15 @@ test('the JSON-LD has the same shape as the other RadMage Labs apps, matches the
   const ld = JSON.parse(blocks[0][1]);
   assert.deepEqual(ld, {
     '@context': 'https://schema.org', '@type': 'WebApplication', name: 'GW2 Timer', url: CANONICAL, description: meta('description'),
-    applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any (runs in a web browser)', isAccessibleForFree: true,
+    applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any (runs in a web browser)', isAccessibleForFree: true, featureList: ld.featureList,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, screenshot: meta('og:image'),
     about: { '@type': 'VideoGame', name: 'Guild Wars 2' },
     author: { '@type': 'Person', name: 'RadMageIRL', url: 'https://github.com/RadMageIRL' },
     sameAs: 'https://github.com/RadMageIRL/gw2-timer',
   });
+  // What the page can do, in short plain phrases: each names something that is in the page.
+  assert.ok(ld.featureList.length >= 8 && ld.featureList.every((x) => typeof x === 'string' && x.length > 8 && x.length <= 80 && !/live|guarantee|best |\d+%/i.test(x)), JSON.stringify(ld.featureList));
+  for (const [say, has] of [[/schedule/i, 'id="now-title"'], [/resets/i, 'nextReset'], [/Reminders while the page is open/, 'id="reminders-'], [/Calendar export/, '.ics'], [/Trading Post item search/, 'id="tp-find"'], [/calculator/, 'tp-calc'], [/Gem exchange/, 'tp-gem'], [/news/i, 'id="news-note"']]) assert.ok(ld.featureList.some((x) => say.test(x)) && (html + file('js/market.js') + file('js/app.js')).includes(has), `${say} ${has}`);
   const keys = (v) => (v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => [k, ...keys(x)]) : []);
   assert.deepEqual(keys(ld).filter((k) => /^(aggregateRating|reviews?|reviewRating|reviewCount|ratingValue|ratingCount|bestRating|worstRating|interactionStatistic|userInteractionCount|awards?)$/.test(k)), [], 'no rating, review, download or award claims');
   assert.ok(!('softwareVersion' in ld), 'no version to drift from the visible one');
@@ -916,7 +1053,7 @@ test('build-events --check refuses a page whose event index is stale, and the bu
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('the only network calls in the code are the news feed, the same-origin clock check, and the Trading Post\'s list and API queue', () => {
+test('the only network calls in the code are the news feed, the same-origin clock check, the Trading Post\'s list and API queue, and the overlay asking its own address', () => {
   const calls = [];
   for (const f of readdirSync(join(ROOT, 'js'))) {
     const src = file(`js/${f}`);
@@ -926,13 +1063,16 @@ test('the only network calls in the code are the news feed, the same-origin cloc
     // radmagelabs.com is the page's own canonical address, which js/link.js writes into links to an event; nothing is requested from it.
     // api.guildwars2.com only in js/api.js, and render.guildwars2.com (icons) only in js/market.js, which checks every icon address against it.
     // http://www.w3.org in js/market.js is the SVG namespace name for createElementNS (the home's type drawings), which is never requested; only that exact use.
-    const allowed = { 'api.js': ['https://api.guildwars2.com'], 'market.js': ['https://render.guildwars2.com', 'https://wiki.guildwars2.com', 'http://www.w3.org'] }[f] || [];
+    const allowed = { 'api.js': ['https://api.guildwars2.com'], 'market.js': ['https://render.guildwars2.com', 'https://wiki.guildwars2.com', 'http://www.w3.org'], 'streamer-core.js': ['http://www.w3.org'] }[f] || [];
     for (const u of urls) assert.ok(['https://www.guildwars2.com', 'https://wiki.guildwars2.com', 'https://radmagelabs.com', ...allowed].includes(u), `${f}: ${u}`);
-    if (f === 'market.js') assert.deepEqual([...src.matchAll(/http:\/\/www\.w3\.org[^'"]*/g)].map((m) => m[0]), ['http://www.w3.org/2000/svg'], 'the w3.org name only as the SVG namespace');
+    if (f === 'market.js' || f === 'streamer-core.js') assert.deepEqual([...src.matchAll(/http:\/\/www\.w3\.org[^'"]*/g)].map((m) => m[0]), ['http://www.w3.org/2000/svg'], `${f}: the w3.org name only as the SVG namespace`);
   }
   assert.ok(file('js/market.js').includes("const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');"), 'used only by createElementNS');
   // app.js: the news feed and the clock check. market.js: the item list (same origin) and the API queue's fetch. api.js: its one fetch.
-  assert.deepEqual(calls.sort(), ['api.js: job.url', 'app.js: News.FEED_URL', 'app.js: url', "market.js: LIST_URL + (version || ''", 'market.js: u']);
+  assert.deepEqual(calls.sort(), ['api.js: job.url', 'app.js: News.FEED_URL', 'app.js: url', "market.js: LIST_URL + (version || ''", 'market.js: u', 'overlay.js: location.href', 'streamer-core.js: url']);
+  // The overlay (v0.5.1) asks only for the headers of its own address: the clock, and whether a newer version is out.
+  assert.ok(file('js/streamer-core.js').includes("const url = new URL(win.location.href);") && file('js/streamer-core.js').includes("win.fetch(url, { method: 'HEAD', cache: 'no-store', credentials: 'omit' })"), 'the overlay\'s check: HEAD, its own address, no cookies');
+  assert.ok(file('js/overlay.js').includes("fetch(location.href, { method: 'HEAD', cache: 'no-store', credentials: 'omit' })"), 'the overlay\'s retry: the same');
   const api = file('js/api.js');
   assert.ok(api.includes("o.fetch(job.url, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl ? ctl.signal : undefined })"), 'a plain GET: no cookies, no referrer, no header');
   assert.ok(!/headers\s*:|access_token|Authorization/.test(api), 'no header and no key');
@@ -997,9 +1137,9 @@ for (const tz of ZONES) {
 const moduleCounts = [];
 // The calendar module too (v0.4.0 Phase B): its files are written in UTC, so every zone must give the same bytes.
 // The Trading Post modules (v0.4.0 Phase C): money, the item list and its search, the API queue, and market.js's pure parts.
-for (const [name, zones] of [['search', [null]], ['link', [null]], ['reminders', ZONES], ['ics', ZONES], ['money', [null]], ['catalog', [null]], ['api', [null]], ['market', ZONES]]) {
+for (const [name, zones] of [['search', [null]], ['link', [null]], ['reminders', ZONES], ['ics', ZONES], ['money', [null]], ['catalog', [null]], ['api', [null]], ['market', ZONES], ['streamer', ZONES]]) {
   for (const tz of zones) {
-    test(`js/${name}.js: tests/${name}.mjs passes${tz ? ` in ${tz}` : ''}`, () => {
+    test(`${name === 'streamer' ? 'js/streamer-core.js and js/streamer-source.js' : `js/${name}.js`}: tests/${name}.mjs passes${tz ? ` in ${tz}` : ''}`, () => {
       const r = spawnSync(process.execPath, [join(ROOT, 'tests', `${name}.mjs`)], { env: tz ? { ...process.env, TZ: tz } : process.env, encoding: 'utf8' });
       assert.equal(r.status, 0, r.stdout + r.stderr);
       const m = /(\d+) passed, 0 failed/.exec(r.stdout);
@@ -1146,6 +1286,16 @@ test('the search query is never saved: app.js keeps it in memory only, out of pr
   assert.ok(!/(push|replace)State\([^)]*query/.test(app), 'the query never goes into the address');
   const p = Store.sanitizePrefs({ query: 'wurm', search: 'wurm', find: 'wurm' }, DATA.events.map((e) => e.id), DATA.regions.map((r) => r.id));
   assert.ok(!('query' in p) && !('search' in p) && !('find' in p), 'a query smuggled into saved prefs is dropped');
+});
+test('the speed rule forgives one slow moment and nothing else', () => {
+  const rule = { limit: 50, mid: 45 };
+  assert.equal(median([5, 1, 4, 2, 3]), 3); assert.equal(median([4, 1, 3, 2]), 2.5);
+  assert.equal(tooSlow([26, 24, 64, 27, 25], rule), '', 'one sample over the limit, the rest as usual');
+  assert.equal(tooSlow([45, 45, 45, 50, 50], rule), '', 'exactly at both limits');
+  assert.match(tooSlow([26, 64, 25, 51, 24], rule), /^2 of 5 over 50 ms: 26, 64, 25, 51, 24$/, 'two slow ones are not a moment');
+  assert.match(tooSlow([46, 47, 46, 44, 46], rule), /^median 46 ms, over 45/, 'every sample slower, none over the old limit: still caught');
+  assert.match(tooSlow([52, 52, 52, 52, 52], rule), /^5 of 5 over/);
+  for (const bad of [[], [26], [26, 26, 26, 26], [26, 26, NaN, 26, 26], [26, undefined, 26, 26, 26]]) assert.match(tooSlow(bad, rule), /^needs 5 timings/, JSON.stringify(bad));
 });
 console.log(`module tests: ${moduleCounts.join(', ')}`);
 

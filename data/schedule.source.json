@@ -2,8 +2,8 @@
   "$comment": "GW2 Timer schedule source. Hand-maintained; see docs/MAINTENANCE.md (local). All times are UTC minutes. The build (tools/build-events.mjs) checks every rule.",
   "meta": {
     "datasetRevision": 1,
-    "reviewedOn": "2026-11-14",
-    "reviewedThroughPatch": "2026-11-10",
+    "reviewedOn": "2026-12-31",
+    "reviewedThroughPatch": "2026-12-17",
     "verifiedOn": "2026-11-14",
     "verifiedAgainst": [
       "wiki-widget-v5.4",
@@ -17,7 +17,7 @@
       "wiki-widget-rev3217039",
       "qjv-24c30643"
     ],
-    "waypointsCheckedOn": "2026-11-14"
+    "waypointsCheckedOn": "2026-12-31"
   },
   "regions": [
     {
@@ -90,7 +90,9 @@
       "title": "qjv/event-timers, event_tracks.json at commit 8e09f2b6",
       "url": "https://github.com/qjv/event-timers/blob/8e09f2b609ee39c33a41622291d914cb4b343a32/event_tracks.json",
       "retrieved": "2026-10-25",
-      "license": "MIT (compared only, nothing copied)"
+      "license": "MIT (compared only, nothing copied)",
+      "derivedFrom": "wiki-widget-v5.4",
+      "derivedNote": "Its add-on page, https://raidcore.gg/gw2/addons/event-timers, says it is based on the wiki page of same name (read 2026-12-31). Its agreement is not independent confirmation."
     },
     "anet-news-2026-09-08": {
       "title": "ArenaNet: \"Code of Creation\" Concludes Visions of Eternity on September 15",
@@ -410,7 +412,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -493,7 +495,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -576,7 +578,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -659,7 +661,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -742,7 +744,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -825,7 +827,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -908,7 +910,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -991,7 +993,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1074,7 +1076,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1157,7 +1159,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1246,7 +1248,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1335,7 +1337,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1424,7 +1426,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1507,7 +1509,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1583,7 +1585,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1658,7 +1660,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1736,7 +1738,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1811,7 +1813,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1886,7 +1888,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -1961,7 +1963,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2036,7 +2038,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2111,7 +2113,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2186,7 +2188,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2261,7 +2263,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2336,7 +2338,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2411,7 +2413,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2486,7 +2488,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2561,7 +2563,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2636,7 +2638,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2711,7 +2713,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2786,7 +2788,7 @@
       "verification": {
         "status": "documented",
         "needsInGameCheck": false,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2861,7 +2863,7 @@
       "verification": {
         "status": "disputed",
         "needsInGameCheck": true,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [
@@ -2939,7 +2941,7 @@
       "verification": {
         "status": "disputed",
         "needsInGameCheck": true,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "official",
         "evidence": [
@@ -3022,7 +3024,7 @@
       "verification": {
         "status": "unverified",
         "needsInGameCheck": true,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "official",
         "evidence": [
@@ -3105,7 +3107,7 @@
       "verification": {
         "status": "unverified",
         "needsInGameCheck": true,
-        "lastReviewedPatch": "2026-11-10",
+        "lastReviewedPatch": "2026-12-17",
         "lastVerifiedOn": "2026-11-14",
         "method": "sources",
         "evidence": [

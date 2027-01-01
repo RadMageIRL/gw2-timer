@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createRequire } from 'node:module';
-import { ROOT, PATHS, readJson, today } from './lib/dataset.mjs';
+import { ROOT, PATHS, readJson, today, sourceOrigin } from './lib/dataset.mjs';
 
 const S = createRequire(import.meta.url)('../js/schedule.js');
 const SECTIONS = [
@@ -11,7 +11,7 @@ const SECTIONS = [
   ['disputed', 'Disputed (sources disagree)'],
   ['recheck', 'Recheck pending (flagged by a patch review)'],
   ['unverified', 'Unverified'],
-  ['documented', 'Documented (two or more sources agree; not yet seen in game)'],
+  ['documented', 'Documented (two or more written sources agree, which may share an origin; not yet seen in game)'],
 ];
 
 export function report(source, patches, lock, appVersion, date = today()) {
@@ -25,9 +25,12 @@ export function report(source, patches, lock, appVersion, date = today()) {
   L.push(`- App version: v${appVersion}`);
   L.push(`- Schedule dataset: r${source.meta.datasetRevision}`);
   L.push(`- Latest patch review: ${source.meta.reviewedThroughPatch}${through ? ` (${through.title}, ${through.mode})` : ''}, reviewed ${source.meta.reviewedOn}`);
-  L.push(`- Last direct or independently sourced verification: ${source.meta.verifiedOn} (against ${source.meta.verifiedAgainst.join(', ')})`);
+  L.push(`- Last check against a source or in game: ${source.meta.verifiedOn} (against ${source.meta.verifiedAgainst.join(', ')})`);
   L.push(`- Last in-game verification: ${lastInGame || 'none yet'}`);
   L.push(`- Events: ${source.events.length}. ${SECTIONS.map(([s]) => `${s} ${count(s)}`).join(', ')}.`);
+  const origins = (e) => new Set(e.verification.evidence.filter((x) => x.agrees).map((x) => (x.kind === 'in-game' ? 'in-game' : sourceOrigin(source.sources, x.ref))));
+  const documented = source.events.filter((e) => e.verification.status === 'documented');
+  L.push(`- Documented events whose agreeing sources have independent origins: ${documented.filter((e) => origins(e).size > 1).length} of ${documented.length}. The rest rest on one: ${[...new Set(documented.filter((e) => origins(e).size === 1).flatMap((e) => [...origins(e)]))].sort().join(', ') || 'none'}.`);
   const buildSeen = patches.reviews.map((p) => p.buildObserved).filter(Boolean).pop();
   if (buildSeen) L.push(`- Client build at the last review: ${buildSeen.id} (observed ${buildSeen.observedOn})`);
   L.push('');
@@ -65,7 +68,7 @@ export function report(source, patches, lock, appVersion, date = today()) {
     for (const h of lock.history) L.push(`- r${h.revision} (${h.date}): ${h.kind === 'initial' ? 'first dataset' : h.kind === 'schedule' ? 'schedule change' : 'metadata only'}${h.scheduleChanged && h.scheduleChanged.length ? `: ${h.scheduleChanged.join(', ')}` : ''}`);
     L.push('');
   }
-  L.push('A patch review that does not mention an event is not a verification of it. Only an in-game check, an ArenaNet statement, or agreeing independent sources verify a time.', '');
+  L.push('A patch review that does not mention an event is not a verification of it. Only an in-game check, an ArenaNet statement, or two agreeing written sources move a time or its date, and written sources that share an origin are not independent confirmation.', '');
   return L.join('\n');
 }
 

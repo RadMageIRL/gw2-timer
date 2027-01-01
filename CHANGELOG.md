@@ -4,6 +4,31 @@ Every version of GW2 Timer and what changed in it, newest first. Dates are the d
 
 The schedule data has its own revision numbers (r1, r2, ...), listed under "Schedule data" below. A revision is either a **schedule change** (a start time, cycle or event added or removed) or **metadata only** (a label, note or verification status changed; no time moved).
 
+## v0.5.1 (2027-01-01)
+
+Streamer Mode, which shows the timers as an overlay in OBS, and maintenance: a fresh item list, more patience with slow order books, and plainer words about where the times come from. Nothing new is saved, settings and favorites carry over unchanged, and no event time moved: the schedule data is still r1.
+
+Added
+- Streamer Mode, in the header and the footer. It opens over the page: choose world bosses, meta-events, resets or day and night, set the layout, colors and size against a live preview, and copy an address to use as a browser source in OBS. Every setting is in that address. There is no account, and nothing is saved on the page or on a server.
+- The overlay is a page of its own, transparent by default, that shows only the chosen timers. Its times come from the same schedule as the page, and an event marked Unverified says so there too, in every layout. A time you changed with Adjust stays on the page and is not in the overlay. The small radmagelabs.com line can be turned off.
+- Streamer Mode's files load when you open it, not before.
+
+Changed
+- The Trading Post item list is new: 28,004 items, 21 more than the list of November 15, 2026, none removed.
+- Order books get 15 seconds to answer instead of 8, because ArenaNet's API can be slow with them. When a try fails the page says why and which try comes next, and it stops after 3. If none worked, it says how many times it tried and offers Try again. A book that is already shown stays, with its time.
+- "Documented" says what it means. Every Documented time comes from the Guild Wars 2 Wiki, and the second source that agrees is another wiki page or a community timer based on the wiki. Earlier versions called those sources independent. They are not, and the page, the README and the data now say so. No label or time changed.
+- The description that search engines and link previews show now covers reminders, calendar export and the Trading Post, and the page's structured data lists its features.
+
+Fixed
+- A new search, Show more, and a favorite starred in another tab said "not requested yet" beside each price for a moment before "loading...". The prices are now asked for before the rows are drawn.
+
+Reviewed
+- ArenaNet's game updates from November 16 to December 17, 2026, in the wiki's copy, because ArenaNet's forum refused my requests. I found no schedule change in them. All 35 waypoints still match ArenaNet's API.
+- Corrected: an earlier review called the open-world Fractal Incursions limited-time. The wiki lists them as permanent. The timer does not cover them yet.
+
+Maintenance tools
+- The patch review no longer reports a clean result when it could not read its sources. It names what was not read, ends with an error, and checks the wiki's list of updates as a second source.
+
 ## v0.5.0 (2026-11-18)
 
 Trading Post analysis in item details and the search: a quantity calculator over the real order book, price filters, observed book depth near the best price and a defined return on cost, with every price saying when this page received it. Nothing new is saved: settings and favorites saved by earlier versions carry over unchanged, the item list is still the one of November 15, 2026, and the schedule data is still r1.

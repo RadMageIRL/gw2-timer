@@ -1,0 +1,2 @@
+/* The overlay page for OBS. It has no background of its own: what shows through is the game. */
+html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }

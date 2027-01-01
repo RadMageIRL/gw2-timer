@@ -26,7 +26,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * The source a ref counts as. A later reading of a source that is already listed (a newer wiki
  * revision, a newer commit of the same file) names it with "sameAs", so reading one source again
- * never counts as a second, independent source.
+ * never counts as a second source. Two sources are not two independent ones: see sourceOrigin.
  *
  * The build refuses a sameAs that is chained, circular or unknown (see validate). This function is
  * still safe on such data, and never counts more sources than there are: a chain is followed to its
@@ -43,6 +43,17 @@ export function sourceRoot(sources, ref) {
     r = sources[r].sameAs;
   }
   return r;
+}
+/**
+ * Where a source's facts come from, as a site name: a source that says it is built from another one names it
+ * with "derivedFrom" and has that one's origin; any other source's origin is the site it was read from, so two
+ * pages of one wiki share it. Agreement between sources of one origin shows that a time was copied correctly,
+ * not that it is right. No status depends on this: it is what the report and the page's words are held to.
+ */
+export function sourceOrigin(sources, ref) {
+  let r = sourceRoot(sources, ref);
+  for (let n = 0; n < 10 && sources[r] && sources[r].derivedFrom; n++) r = sourceRoot(sources, sources[r].derivedFrom);
+  return sources[r] ? new URL(sources[r].url).hostname : r;
 }
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -163,6 +174,12 @@ export function validate(src, patches, lock) {
   for (const k of ['reviewedOn', 'verifiedOn', 'reviewedThroughPatch']) if (!DATE.test(m[k] || '')) errors.push(`meta.${k} must be a date`);
   for (const r of m.verifiedAgainst || []) if (!sources[r]) errors.push(`meta.verifiedAgainst: unknown source ${r}`);
   for (const [id, s] of Object.entries(sources)) {
+    if (s.derivedFrom !== undefined) {
+      const from = Object.prototype.hasOwnProperty.call(sources, s.derivedFrom) ? sources[s.derivedFrom] : null;
+      if (!from || s.derivedFrom === id || from.sameAs !== undefined || from.derivedFrom !== undefined) errors.push(`source ${id}: derivedFrom must name the first listing of an original source`);
+      if (s.sameAs !== undefined) errors.push(`source ${id}: derivedFrom belongs on the first listing, not on another reading of it`);
+      if (!s.derivedNote) errors.push(`source ${id}: derivedFrom needs a derivedNote saying how that is known`);
+    }
     if (s.sameAs === undefined) continue;
     if (typeof s.sameAs !== 'string' || s.sameAs === id || !Object.prototype.hasOwnProperty.call(sources, s.sameAs)) errors.push(`source ${id}: sameAs must name another listed source`);
     else if (sources[s.sameAs].sameAs !== undefined) errors.push(`source ${id}: sameAs must name the first listing of that source, not another reading of it`);

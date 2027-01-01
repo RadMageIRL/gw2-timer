@@ -11,7 +11,8 @@ Waypoint chat codes come from the official Guild Wars 2 API.
 
 Schedule times are facts restated in this project's own format. They were checked against the
 Guild Wars 2 Wiki (content under the GNU Free Documentation License 1.3; no wiki text, code or
-data file is included here) and compared with qjv/event-timers (MIT; nothing from it is included).
+data file is included here) and compared with qjv/event-timers (MIT; itself based on the wiki;
+nothing from it is included).
 
 The news panel loads headlines from ArenaNet's official feed at runtime and links to the posts;
 no ArenaNet text is stored in this repository.

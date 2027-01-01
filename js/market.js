@@ -293,6 +293,13 @@
     http: "ArenaNet's API refused the request",
     'bad-data': "ArenaNet's API sent something this page cannot read",
   };
+  /** Why an order book did not come, with how hard it was tried: { error, tries } from Api.listings. */
+  function bookSays(error, tries, seconds) {
+    const why = API_SAYS[error] || API_SAYS.network;
+    return !(tries > 1) ? why : error === 'timeout' ? `${why}, in ${tries} tries of up to ${seconds} seconds` : `${why}, in ${tries} tries`;
+  }
+  /** What is said while an order book is on its way; retry: null, or { error, next, of } once a try has failed. */
+  const bookWaits = (retry) => (retry ? `${API_SAYS[retry.error] || API_SAYS.network}. Trying again (${retry.next} of ${retry.of})...` : 'Loading the order book... ArenaNet can take several seconds.');
 
   /**
    * What the Trading Post says when its item list does not load, and whether it offers Try again. error: 'network'
@@ -311,7 +318,7 @@
   }
 
   function mount(ctx) {
-    const Money = root.GW2Money, Catalog = root.GW2Catalog, Api = root.GW2Api;
+    const Money = root.GW2Money, Catalog = root.GW2Catalog, Api = root.GW2Api, BOOK_SECONDS = Api.BOOK.timeoutMs / 1000;
     const { h, storage, Store, now, copyText, canonical, version } = ctx;
     const $ = (id) => document.getElementById(id);
     const view = $('market-view'), dialog = $('tp-item-dialog');
@@ -420,8 +427,10 @@
       if (r.status === 'idle' && priceWork()) { searchStatus = 'ok'; matches = cat.order.slice(); }
       else { searchStatus = r.status; matches = r.indexes; }
       resort();
-      draw();
+      // Asked for first, then drawn: a row whose price is on its way says "loading..." from the first draw. The other
+      // way round every new search said "not requested yet" for a moment. Show more and the favorites do the same.
       if (fetch) fetchNeeded(!keep);
+      draw();
     }
     /**
      * The order shown: the matches that pass the price filters (all of them with none set), ranked by the price sort
@@ -845,7 +854,7 @@
       if (!cat || ev.key !== Store.PREFIX + FAV_KEY) return;
       favs = sanitizeFavorites(Store.read(storage, FAV_KEY), cat.byId);
       favLost = lostFavorites(Store.read(storage, FAV_KEY), cat.byId);
-      if (st.favOnly) apply(true); else { draw(); loadWatch(false); }
+      if (st.favOnly) apply(true); else { loadWatch(false); draw(); }
     });
 
     // ---- One item's details: "#market/item/<id>" ----
@@ -1062,7 +1071,7 @@
       const el = detailEls.book, q = (sel) => el.querySelector(sel), t = now(), f = freshness(book.at, t);
       const when = q('#tp-book-when');
       const whenText = receivedText('book', time.format(book.at), t - book.at, f)
-        + (book.refreshing ? ' Asking again...' : book.error ? ` A newer order book could not be loaded: ${API_SAYS[book.error] || API_SAYS.network}. This one stays, with its time.` : '')
+        + (book.refreshing ? (book.retry ? ` ${bookWaits(book.retry)}` : ' Asking again...') : book.error ? ` A newer order book could not be loaded: ${bookSays(book.error, book.tries, BOOK_SECONDS)}. This one stays, with its time.` : '')
         + (f === 'current' ? '' : ' Refresh it before relying on these figures.');
       if (when.textContent !== whenText) when.textContent = whenText;
       const whenClass = `tp-book-when${f === 'current' ? '' : ' is-' + f}`;
@@ -1109,13 +1118,14 @@
         detailEls.sig = '';
         const btn = (text) => h('button', { type: 'button', class: 'btn small', 'data-tp-book': id, text });
         if (state === 'closed') el.replaceChildren(btn('Show the order book and quantity calculator'));
-        else if (state === 'loading') el.replaceChildren(h('p', { class: 'tp-none', id: 'tp-book-loading', tabindex: '-1', text: 'Loading the order book...' }));
-        else if (state === 'failed') el.replaceChildren(h('p', { text: `${API_SAYS[book.error] || API_SAYS.network}. The order book is not shown, and nothing is worked out without it.` }), btn('Try again'));
+        else if (state === 'loading') el.replaceChildren(h('p', { class: 'tp-none', id: 'tp-book-loading', role: 'status', tabindex: '-1' }));
+        else if (state === 'failed') el.replaceChildren(h('p', { text: `${bookSays(book.error, book.tries, BOOK_SECONDS)}. The order book is not shown, and nothing is worked out without it.` }), btn('Try again'));
         else if (state === 'none') el.replaceChildren(h('p', { id: 'tp-book-none', tabindex: '-1', text: 'The API has no order book for this item now.' }));
         else el.replaceChildren(...calcNodes(id));
         // Focus was on what has just gone (the button, or the loading line): it goes to what took its place.
         if (had) { const to = el.querySelector('#tp-calc-title, #tp-book-loading, #tp-book-none, button'); if (to) to.focus(); }
       }
+      if (state === 'loading') { const p = el.querySelector('#tp-book-loading'), say = bookWaits(book.retry); if (p.textContent !== say) p.textContent = say; }
       if (state === 'ok') updateCalc(id);
     }
     async function loadBook(id) {
@@ -1123,12 +1133,14 @@
       bookCtl = new AbortController();
       // Asked for again: the book that is here stays, with its time, until a newer one replaces it.
       const prev = book && book.id === id && book.state === 'ok' ? book : null;
-      book = prev ? Object.assign({}, prev, { refreshing: true, error: null }) : { id, state: 'loading' };
+      book = prev ? Object.assign({}, prev, { refreshing: true, error: null, retry: null }) : { id, state: 'loading', retry: null };
       detailEls.sig = '';
       drawDetail();
-      const r = await client.listings(id, { signal: bookCtl.signal });
+      const { signal } = bookCtl;
+      const onRetry = (retry) => { if (signal.aborted || !book || book.id !== id) return; book.retry = retry; detailEls.sig = ''; drawDetail(); };
+      const r = await client.listings(id, { signal, onRetry });
       if (!book || book.id !== id) return;
-      if (!r.ok) { if (r.error === 'aborted') return; book = prev ? Object.assign({}, prev, { refreshing: false, error: r.error }) : { id, state: 'failed', error: r.error }; }
+      if (!r.ok) { if (r.error === 'aborted') return; book = prev ? Object.assign({}, prev, { refreshing: false, error: r.error, tries: r.tries }) : { id, state: 'failed', error: r.error, tries: r.tries }; }
       else if (r.notFound) book = { id, state: 'none' };
       else {
         const lost = r.book.dropped || {};
@@ -1323,7 +1335,7 @@
       else if (t.id === 'tp-pf-toggle') { const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', String(open)); $('tp-pf-panel').hidden = !open; if (open) $('tp-pf-buyMin').focus(); }
       else if (t.id === 'tp-pf-clear') { clearFilters(); syncControls(); st.shown = PAGE; apply(true, true); $('tp-pf-toggle').focus(); }
       else if (t.id === 'tp-favs') { st.favOnly = !st.favOnly; st.shown = PAGE; apply(true); }
-      else if (t.id === 'tp-more') { st.shown += PAGE; draw(); fetchNeeded(false); }
+      else if (t.id === 'tp-more') { st.shown += PAGE; fetchNeeded(false); draw(); }
       else if (t.id === 'tp-refresh') { for (const id of visibleIds()) failed.delete(id); lastError = null; fetchNeeded(true, true); }
       else if (t.id === 'tp-retry') { listState = 'idle'; loadList(); }
       else if (t.id === 'tp-whole-btn') { whole.state = 'confirm'; draw(); $('tp-whole-start').focus(); }
@@ -1382,7 +1394,7 @@
     };
   }
 
-  const Market = { LIST_URL, PAGE, SORT_CAP, CURRENT_MS, OLD_MS, REUSE_MIN, receivedText, CALC_CHIPS, BOOK_ROWS, BOOK_MOST, readAmount, PF_FIELDS, readFilters, filterText, ageNote, FAV_KEY, FAV_MAX, SORTS, TYPE_LABEL, TYPE_ICON, WATCH, FAV_HOME, GEM_GOLD, GEM_GEMS, typeLabel, watchIds, favHome, lostFavorites, typeTiles, crumbText, sanitizeFavorites, freshness, scopeText, listFailure, mount };
+  const Market = { bookSays, bookWaits, LIST_URL, PAGE, SORT_CAP, CURRENT_MS, OLD_MS, REUSE_MIN, receivedText, CALC_CHIPS, BOOK_ROWS, BOOK_MOST, readAmount, PF_FIELDS, readFilters, filterText, ageNote, FAV_KEY, FAV_MAX, SORTS, TYPE_LABEL, TYPE_ICON, WATCH, FAV_HOME, GEM_GOLD, GEM_GEMS, typeLabel, watchIds, favHome, lostFavorites, typeTiles, crumbText, sanitizeFavorites, freshness, scopeText, listFailure, mount };
   if (typeof module === 'object' && module.exports) module.exports = Market;
   else root.GW2Market = Market;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

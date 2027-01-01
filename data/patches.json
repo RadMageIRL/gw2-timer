@@ -109,23 +109,220 @@
       ],
       "newContent": [],
       "result": "no schedule changes found"
+    },
+    {
+      "id": "2026-11-16",
+      "title": "Game Update Notes: November 16, 2026",
+      "url": "https://wiki.guildwars2.com/wiki/Game_updates/2026-11-16",
+      "postedOn": null,
+      "reviewedOn": "2026-12-31",
+      "mode": "full-read",
+      "buildObserved": null,
+      "sourcesRead": [
+        "https://wiki.guildwars2.com/wiki/Game_updates/2026-11-16"
+      ],
+      "notRead": [
+        "ArenaNet's own notes page, hotfix posts and dev tracker on the forum (HTTP 403); the notes were read in the wiki's copy"
+      ],
+      "flagged": [],
+      "findings": [
+        "Seared Borderlands (WvW) fixes and one trait. Nothing on a tracked event.",
+        "The 2026-11-11 and 2026-11-12 updates were reviewed with 2026-11-10; read again here in the wiki copy, with the same result."
+      ],
+      "newContent": [],
+      "result": "no schedule changes found in what was read"
+    },
+    {
+      "id": "2026-11-17",
+      "title": "Game Update Notes: November 17, 2026",
+      "url": "https://wiki.guildwars2.com/wiki/Game_updates/2026-11-17",
+      "postedOn": null,
+      "reviewedOn": "2026-12-31",
+      "mode": "full-read",
+      "buildObserved": null,
+      "sourcesRead": [
+        "https://wiki.guildwars2.com/wiki/Game_updates/2026-11-17"
+      ],
+      "notRead": [
+        "ArenaNet's own notes page, hotfix posts and dev tracker on the forum (HTTP 403); the notes were read in the wiki's copy"
+      ],
+      "flagged": [],
+      "findings": [
+        "Two trait fixes."
+      ],
+      "newContent": [],
+      "result": "no schedule changes found in what was read"
+    },
+    {
+      "id": "2026-11-24",
+      "title": "Game Update Notes: November 24, 2026",
+      "url": "https://wiki.guildwars2.com/wiki/Game_updates/2026-11-24",
+      "postedOn": null,
+      "reviewedOn": "2026-12-31",
+      "mode": "full-read",
+      "buildObserved": null,
+      "sourcesRead": [
+        "https://wiki.guildwars2.com/wiki/Game_updates/2026-11-24",
+        "https://www.guildwars2.com/en/news/the-gnashbash-birthday-celebration-returns/",
+        "https://www.guildwars2.com/en/news/black-friday-2026-guild-wars-franchise-savings/"
+      ],
+      "notRead": [
+        "ArenaNet's own notes page, hotfix posts and dev tracker on the forum (HTTP 403); the notes were read in the wiki's copy"
+      ],
+      "flagged": [],
+      "findings": [
+        "One sale notification fix.",
+        "News: Gnashbash \"Birthday\" Celebration, November 23 to December 1; a Black Friday sale. No world event."
+      ],
+      "newContent": [],
+      "result": "no schedule changes found in what was read"
+    },
+    {
+      "id": "2026-12-08",
+      "title": "Game Update Notes: December 8, 2026",
+      "url": "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-08",
+      "postedOn": null,
+      "reviewedOn": "2026-12-31",
+      "mode": "full-read",
+      "buildObserved": null,
+      "sourcesRead": [
+        "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-08",
+        "https://www.guildwars2.com/en/news/build-your-legacy-the-new-hall-of-monuments-has-arrived/"
+      ],
+      "notRead": [
+        "ArenaNet's own notes page, hotfix posts and dev tracker on the forum (HTTP 403); the notes were read in the wiki's copy"
+      ],
+      "flagged": [],
+      "findings": [
+        "Notes: the Hall of Monuments and Wintersday (to January 5, 2027, noon Pacific). No start time of a tracked event is mentioned.",
+        "Second update the same day: fixed Dragonstorm, Twisted Marionette and some Icebrood Saga missions being inaccessible. An access fault, now fixed; not a schedule change, so Dragonstorm is not flagged.",
+        "News: the next Hall of Monuments update is planned for February 2027 with Central Tyria achievements and core game changes. See \"upcoming\".",
+        "Correction to the 2026-11-10 entry, which called the open-world Fractal Incursions limited-time: the wiki lists them as a permanent addition of September 9, 2025 (every hour, in one of four maps). Only the bonus event around them ended on December 1, 2026. They are still not in the dataset."
+      ],
+      "newContent": [],
+      "result": "no schedule changes found in what was read"
+    },
+    {
+      "id": "2026-12-09",
+      "title": "Game Update Notes: December 9, 2026",
+      "url": "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-09",
+      "postedOn": null,
+      "reviewedOn": "2026-12-31",
+      "mode": "full-read",
+      "buildObserved": null,
+      "sourcesRead": [
+        "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-09"
+      ],
+      "notRead": [
+        "ArenaNet's own notes page, hotfix posts and dev tracker on the forum (HTTP 403); the notes were read in the wiki's copy"
+      ],
+      "flagged": [],
+      "findings": [
+        "Wizard's Vault weekly credit for meta-events and world bosses fixed; map mastery achievements fixed. Rewards only, no times."
+      ],
+      "newContent": [],
+      "result": "no schedule changes found in what was read"
+    },
+    {
+      "id": "2026-12-10",
+      "title": "Game Update Notes: December 10, 2026",
+      "url": "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-10",
+      "postedOn": null,
+      "reviewedOn": "2026-12-31",
+      "mode": "full-read",
+      "buildObserved": null,
+      "sourcesRead": [
+        "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-10"
+      ],
+      "notRead": [
+        "ArenaNet's own notes page, hotfix posts and dev tracker on the forum (HTTP 403); the notes were read in the wiki's copy"
+      ],
+      "flagged": [],
+      "findings": [
+        "Hall of Monuments WvW and PvP achievements, a server crash fix. Nothing on a tracked event."
+      ],
+      "newContent": [],
+      "result": "no schedule changes found in what was read"
+    },
+    {
+      "id": "2026-12-14",
+      "title": "Game Update Notes: December 14, 2026",
+      "url": "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-14",
+      "postedOn": null,
+      "reviewedOn": "2026-12-31",
+      "mode": "full-read",
+      "buildObserved": null,
+      "sourcesRead": [
+        "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-14"
+      ],
+      "notRead": [
+        "ArenaNet's own notes page, hotfix posts and dev tracker on the forum (HTTP 403); the notes were read in the wiki's copy"
+      ],
+      "flagged": [],
+      "findings": [
+        "Hall of Monuments and Wintersday vendor fixes. Nothing on a tracked event."
+      ],
+      "newContent": [],
+      "result": "no schedule changes found in what was read"
+    },
+    {
+      "id": "2026-12-15",
+      "title": "Game Update Notes: December 15, 2026",
+      "url": "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-15",
+      "postedOn": null,
+      "reviewedOn": "2026-12-31",
+      "mode": "full-read",
+      "buildObserved": null,
+      "sourcesRead": [
+        "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-15"
+      ],
+      "notRead": [
+        "ArenaNet's own notes page, hotfix posts and dev tracker on the forum (HTTP 403); the notes were read in the wiki's copy"
+      ],
+      "flagged": [],
+      "findings": [
+        "One Wizard's Vault points fix."
+      ],
+      "newContent": [],
+      "result": "no schedule changes found in what was read"
+    },
+    {
+      "id": "2026-12-17",
+      "title": "Game Update Notes: December 17, 2026",
+      "url": "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-17",
+      "postedOn": null,
+      "reviewedOn": "2026-12-31",
+      "mode": "full-read",
+      "buildObserved": {
+        "id": 211934,
+        "observedOn": "2026-12-31",
+        "source": "https://api.guildwars2.com/v2/build"
+      },
+      "sourcesRead": [
+        "https://wiki.guildwars2.com/wiki/Game_updates/2026-12-17"
+      ],
+      "notRead": [
+        "ArenaNet's own notes page, hotfix posts and dev tracker on the forum (HTTP 403); the notes were read in the wiki's copy"
+      ],
+      "flagged": [],
+      "findings": [
+        "Wintersday drop counts and two display fixes. Nothing on a tracked event.",
+        "The wiki timer data is still revision 3217039, the one already recorded on 2026-11-14, so there is no new evidence on any time."
+      ],
+      "newContent": [],
+      "result": "no schedule changes found in what was read"
     }
   ],
   "upcoming": [
     {
-      "date": "2026-11-23",
-      "what": "Gnashbash \"Birthday\" Celebration (to December 1)",
-      "source": "https://www.guildwars2.com/en/news/code-of-creation-concludes-visions-of-eternity-on-september-15/"
+      "date": "2027-01-05",
+      "what": "Wintersday ends (noon Pacific)",
+      "source": "https://www.guildwars2.com/en/news/build-your-legacy-the-new-hall-of-monuments-has-arrived/"
     },
     {
-      "date": "2026-12-01",
-      "what": "Fractal Incursion and the Extra Life bonus event end",
-      "source": "https://www.guildwars2.com/en/news/code-of-creation-concludes-visions-of-eternity-on-september-15/"
-    },
-    {
-      "date": "2026-12-08",
-      "what": "Wintersday (to January 5)",
-      "source": "https://www.guildwars2.com/en/news/code-of-creation-concludes-visions-of-eternity-on-september-15/"
+      "date": "2027-02",
+      "what": "Hall of Monuments update with Central Tyria achievements and core game changes. ArenaNet gives the month only; the wiki lists February 2 without a source",
+      "source": "https://www.guildwars2.com/en/news/build-your-legacy-the-new-hall-of-monuments-has-arrived/"
     }
   ]
 }

@@ -426,7 +426,7 @@
   let dialogId = null, dialogKey = '', opener = null, closingByHash = false;
 
   const CONFIDENCE = {
-    documented: 'Documented: at least two independent written sources agree on this time. It has not been checked in game.',
+    documented: 'Documented: the Guild Wars 2 Wiki gives this time and a second written source, also from or based on the wiki, agrees. It has not been checked in game.',
     confirmed: 'Confirmed in game: the start was seen in game and matched the schedule within two minutes.',
     disputed: 'Unverified: sources disagree on this time. If you see it start at another time, use Adjust on the event.',
     unverified: 'Unverified: new or thinly sourced, and not yet checked in game. If you see it start at another time, use Adjust on the event.',
@@ -1224,6 +1224,32 @@
     if (clockOffset !== before) render(true);
     if (holdUntil) { holdUntil = 0; checkReminders(); } // settled: deliver what is due now, not on the next tick
   }
+
+  // ---- Streamer Mode (overlays for OBS): its files load the first time it is opened and cost nothing before that ----
+
+  const STREAMER_FILES = ['js/streamer-core.js', 'js/streamer-source.js', 'js/streamer-dialog.js'];
+  let streamer = null;
+  function loadStreamer() {
+    const load = (src) => new Promise((ok, fail) => {
+      const s = document.createElement('script');
+      s.src = src + ASSET_Q; s.onload = ok; s.onerror = () => { s.remove(); fail(new Error(src)); };
+      document.head.append(s);
+    });
+    return STREAMER_FILES.reduce((before, src) => before.then(() => load(src)), Promise.resolve())
+      .then(() => {
+        const d = window.StreamerDialog.create({ source: window.StreamerSource, now: nowMs });
+        d.element.append(h('p', { class: 'sr-only', role: 'status', 'data-announce': '' })); // a reminder is said here while it is open
+        return d;
+      });
+  }
+  document.addEventListener('click', async (ev) => {
+    const b = ev.target.closest && ev.target.closest('[data-streamer]');
+    if (!b) return;
+    try { (await (streamer = streamer || loadStreamer())).open(b); } catch (e) {
+      streamer = null; // a dropped connection: the next press tries again
+      toast('Streamer Mode could not be loaded. Check your connection and press it again. The timer is not affected.');
+    }
+  });
 
   // ---- Ticking: in step with whole seconds; recheck the clock after sleep or a clock change ----
 

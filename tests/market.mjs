@@ -103,6 +103,15 @@ test('an item list that does not load: opened as a file it says the site must be
   assert.ok(mk.includes('const f = listFailure(r.error, location.protocol, canonical);\n        setBoot(f.text, f.retry);'));
 });
 
+test('an order book that does not come: the reason, how many tries and how long each; while it is on its way, which try is next', () => {
+  assert.equal(Market.bookSays('timeout', 3, 15), "ArenaNet's API did not answer in time, in 3 tries of up to 15 seconds");
+  assert.equal(Market.bookSays('network', 3, 15), "ArenaNet's API could not be reached, in 3 tries");
+  assert.equal(Market.bookSays('http', undefined, 15), "ArenaNet's API refused the request", 'one try: no count');
+  assert.equal(Market.bookSays('something new', undefined, 15), "ArenaNet's API could not be reached");
+  assert.equal(Market.bookWaits(null), 'Loading the order book... ArenaNet can take several seconds.');
+  assert.equal(Market.bookWaits({ error: 'timeout', next: 2, of: 3 }), "ArenaNet's API did not answer in time. Trying again (2 of 3)...");
+});
+
 test('item types read as words', () => {
   assert.deepEqual(['CraftingMaterial', 'UpgradeComponent', 'MiniPet', 'Back', 'JadeTechModule', 'SomethingNew'].map(Market.typeLabel), ['Crafting material', 'Upgrade component', 'Miniature', 'Back item', 'Jade Tech module', 'Something New']);
 });
@@ -134,7 +143,6 @@ test('the home\'s types are exactly the item list\'s, ordered as the Type list, 
     assert.equal(t.icon, Market.TYPE_ICON[t.type]);
   }
   assert.deepEqual(tiles.map((t) => t.label), tiles.map((t) => t.label).slice().sort(), 'by label');
-  assert.equal(tiles.find((t) => t.type === 'Weapon').count, 11780);
   // A refreshed list with a type this page has no drawing for still shows it, with the plain box.
   const odd = { types: ['Weapon', 'Novelty'], count: 3, type: Uint8Array.from([0, 1, 1]) };
   const t2 = Market.typeTiles(odd);

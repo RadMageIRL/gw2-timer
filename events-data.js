@@ -4,9 +4,9 @@
   var data = {
    "meta": {
     "datasetRevision": 1,
-    "reviewedOn": "2026-11-14",
-    "reviewedThroughPatch": "2026-11-10",
-    "reviewedThroughTitle": "Game Update Notes: November 10, 2026",
+    "reviewedOn": "2026-12-31",
+    "reviewedThroughPatch": "2026-12-17",
+    "reviewedThroughTitle": "Game Update Notes: December 17, 2026",
     "verifiedOn": "2026-11-14"
    },
    "regions": [

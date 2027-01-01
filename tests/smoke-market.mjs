@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { tooSlow } from './lib/speed.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -36,6 +37,8 @@ export function marketChecks(h) {
   // The committed list's own figures (its count, the requests a whole-market load takes, its date), so a reviewed
   // refresh of the list needs no check rewritten.
   const COUNT = CAT.count.toLocaleString('en-US'), REQS = Math.ceil(CAT.count / 200);
+  /** A search of over 1,000 matches ("sword"), as the page counts it. */
+  const SWORDS = Catalog.search(CAT, { query: 'sword' }).indexes.length.toLocaleString('en-US');
   const ASOF = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(CAT.asOf));
   const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const AT = utc('2026-11-15T13:00:00Z');
@@ -261,7 +264,7 @@ export function marketChecks(h) {
       assert.deepEqual(await shownIds(page), want, 'what the Type list gives');
       assert.deepEqual(await page.eval("[document.getElementById('tp-home').hidden, document.getElementById('tp-crumbs').hidden, document.getElementById('tp-crumb').textContent, document.activeElement.id, document.getElementById('tp-type').value, document.getElementById('tp-find').value, location.hash]"),
         [true, false, 'Weapon', 'tp-crumb', String(W), '', '#market'], 'results, named, focus on the name; no history entry');
-      await page.waitFor("document.getElementById('tp-count').textContent === '11,780 items with these filters.'", 3000);
+      await page.waitFor(`document.getElementById('tp-count').textContent === '${Catalog.search(CAT, { type: W }).indexes.length.toLocaleString('en-US')} items with these filters.'`, 3000);
       assert.equal(page.apiRequests.filter((u) => /commerce\/prices/.test(u) && !isWatch(u)).length, 1, 'one request for the 50 shown');
       await page.waitFor("/^Prices received 7:00 AM, current\\.$/.test(document.getElementById('tp-prices-text').textContent)", 10000);
       // A switch of mode keeps them.
@@ -670,7 +673,7 @@ export function marketChecks(h) {
       // Over 1,000 matches: only the loaded prices, said so; only the 50 shown asked for; the whole market never.
       const before = page.apiRequests.length;
       await typeTp(page, 'sword'); await sleep(800); await idle(page);
-      assert.match(await text(page, '#tp-scope'), /^Ranked by potential margin as a share of the highest buy order, largest first, among only the [\d,]+ of 1,075 matching items whose prices are loaded\. Not a ranking of every match, or of the whole market\. To rank every match, narrow the search to 1,000 items or fewer, or load the whole market\./);
+      assert.match(await text(page, '#tp-scope'), new RegExp(String.raw`^Ranked by potential margin as a share of the highest buy order, largest first, among only the [\d,]+ of ${SWORDS} matching items whose prices are loaded\. Not a ranking of every match, or of the whole market\. To rank every match, narrow the search to 1,000 items or fewer, or load the whole market\.`));
       const more = page.apiRequests.slice(before).filter((u) => /commerce\/prices/.test(u));
       assert.ok(more.length <= 2 && more.every((u) => new URL(u).searchParams.get('ids').split(',').length <= 50), `only shown rows: ${more.length} requests`);
       assert.deepEqual(await page.eval("[document.getElementById('tp-whole-progress').hidden, document.getElementById('tp-whole-status').textContent]"), [true, ''], 'no whole-market load');
@@ -807,9 +810,9 @@ export function marketChecks(h) {
       await select(page, 'tp-sort', 'sell-desc'); await sleep(800); await idle(page);
       assert.equal(page.apiRequests.length, before, 'no request for the other 1,025 matches');
       const scope = await text(page, '#tp-scope');
-      assert.ok(scope.startsWith('Ranked by lowest sell listing, high to low, among only the 50 of 1,075 matching items whose prices are loaded. Not a ranking of every match, or of the whole market. To rank every match, narrow the search to 1,000 items or fewer, or load the whole market.'), scope);
+      assert.ok(scope.startsWith('Ranked by lowest sell listing, high to low, among only the 50 of ' + SWORDS + ' matching items whose prices are loaded. Not a ranking of every match, or of the whole market. To rank every match, narrow the search to 1,000 items or fewer, or load the whole market.'), scope);
       await click(page, '#tp-more'); await sleep(400); await idle(page);
-      assert.match(await text(page, '#tp-scope'), /among only the 100 of 1,075 matching items/);
+      assert.match(await text(page, '#tp-scope'), new RegExp(`among only the 100 of ${SWORDS} matching items`));
       // A new search starts again at 50 rows.
       await typeTp(page, 'swor'); await idle(page);
       assert.equal(await page.eval("document.querySelectorAll('#tp-results .tp-row').length"), 50);
@@ -1772,6 +1775,41 @@ export function marketChecks(h) {
     } finally { await page.close(); }
   });
 
+  check('Trading Post: an order book that is slow or fails says which try comes next, gives up after 3 with the reason and Try again, and a book already shown stays', async () => {
+    // Every order-book answer is an error until `up`, so each try fails at once; the waits between tries are real.
+    let up = false;
+    const page = await open({ at: AT, api: api({ answer: (n, u) => (u.pathname === '/v2/commerce/listings' && !up ? 503 : 'ok') }), url: BASE + '#market/item/19721', wait: false });
+    try {
+      await openItem(page, 19721);
+      await page.eval("window.__said = []; new MutationObserver(() => { const t = document.getElementById('tp-book-loading'); if (t && window.__said.at(-1) !== t.textContent) window.__said.push(t.textContent); }).observe(document.getElementById('tp-item-body'), { childList: true, subtree: true, characterData: true })");
+      await page.eval("document.querySelector('#tp-item-body [data-tp-book]').focus()");
+      await click(page, '#tp-item-body [data-tp-book]');
+      await page.waitFor("/Trying again \\(2 of 3\\)/.test(document.getElementById('tp-book-loading').textContent)", 10000);
+      assert.deepEqual(await page.eval("[document.activeElement.id, document.getElementById('tp-book-loading').getAttribute('role')]"), ['tp-book-loading', 'status'], 'focus stays on the line, which is announced');
+      await page.waitFor("/The order book is not shown/.test(document.getElementById('tp-item-body').textContent)", 15000);
+      assert.deepEqual(await page.eval('window.__said'), ['Loading the order book... ArenaNet can take several seconds.', "ArenaNet's API had an error. Trying again (2 of 3)...", "ArenaNet's API had an error. Trying again (3 of 3)..."]);
+      assert.match(await text(page, '#tp-item-body'), /ArenaNet's API had an error, in 3 tries\. The order book is not shown, and nothing is worked out without it\./);
+      assert.deepEqual([listingsAsked(page), await page.eval('document.activeElement.textContent')], [3, 'Try again']);
+      assert.equal(await page.eval("document.querySelectorAll('#tp-calc-out').length"), 0, 'nothing made up');
+      // Try again works, and a refresh that fails keeps that book, with the tries in its line.
+      up = true;
+      await showBook(page);
+      assert.equal(listingsAsked(page), 4);
+      up = false;
+      await click(page, '#tp-book-refresh');
+      await page.waitFor("/Trying again \\(3 of 3\\)/.test(document.getElementById('tp-book-when').textContent)", 15000);
+      await page.waitFor("/could not be loaded/.test(document.getElementById('tp-book-when').textContent)", 15000);
+      assert.match(await text(page, '#tp-book-when'), / A newer order book could not be loaded: ArenaNet's API had an error, in 3 tries\. This one stays, with its time\./);
+      assert.ok((await calcFigs(page))['buy-now'], 'the book is still there');
+      assert.equal(listingsAsked(page), 7);
+      // Closed while it is still trying: no more is asked and nothing breaks.
+      await click(page, '#tp-book-refresh'); await sleep(500);
+      await page.eval("document.getElementById('tp-item-dialog').close()"); await sleep(3500);
+      assert.equal(listingsAsked(page), 8);
+      assert.deepEqual(unexpected(page, NET), []);
+    } finally { await page.close(); }
+  });
+
   check('Trading Post calculator: a stale order book is marked and its figures are not offered as tradable now; Refresh asks once, keeps the book it has until a newer one comes, and keeps what was typed', async () => {
     // The second request for the order book is refused (HTTP 400); the third is answered with a book that has moved.
     let n = 0, slow = false;
@@ -2448,19 +2486,58 @@ export function marketChecks(h) {
     } finally { await page.close(); }
   });
 
-  check('Trading Post: the item list is read and searched quickly at 6x CPU slowdown (an emulated slow device, not a real phone)', async () => {
-    const page = await open({ at: AT, api: api(), url: BASE + '#market', wait: false });
+  // v0.5.1: rows were drawn a moment before their prices were marked as asked for, so every new search, Show more and a
+  // favorite starred in another tab said "not requested yet" for 20 to 80 ms (found by the WebKit check, which looks
+  // every 150 ms and only sometimes met it). Here every change of the page is watched, so nothing depends on when a
+  // test looks: a change is reported after the script that made it, when a wrong first draw is still there.
+  check('Trading Post: a row whose price is being asked for says "loading..." from the first draw, never "not requested yet": a search, Show more, and a favorite starred in another tab', async () => {
+    const page = await open({ at: AT, api: api({ delay: 400 }), url: BASE + '#market', wait: false });
     try {
       await market(page);
-      await page.send('Emulation.setCPUThrottlingRate', { rate: 6 });
-      const r = await page.eval(`(async () => { const t0 = performance.now(); const txt = await (await fetch('data/tp-items.json')).text(); const t1 = performance.now();
-        const c = GW2Catalog.parse(txt).catalog; const t2 = performance.now(); const q = {};
-        for (const w of ['ec', 'ecto', 'glob of ecto', 'sword', 'iron sword', 'mystic coin']) { const a = performance.now(); GW2Catalog.search(c, { query: w }); q[w] = Math.round((performance.now() - a) * 10) / 10; }
-        return { fetch: Math.round(t1 - t0), parse: Math.round(t2 - t1), q }; })()`);
-      await page.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-      console.log(`     6x CPU: item list read ${r.fetch} ms (local), parsed ${r.parse} ms; searches ${JSON.stringify(r.q)} ms`);
-      assert.ok(r.parse <= 1000, `parse ${r.parse} ms`);
-      for (const [w, ms] of Object.entries(r.q)) assert.ok(ms <= 50, `${w}: ${ms} ms`);
+      await page.waitFor("!/loading\\.\\.\\.|not requested yet/.test(document.getElementById('tp-home').textContent)", 10000);
+      await page.eval(`(() => { const v = document.getElementById('market-view'); window.__early = []; window.__loading = {}; window.__step = '';
+        new MutationObserver(() => { const s = v.textContent; if (/not requested yet/.test(s)) window.__early.push(window.__step); if (/loading\\.\\.\\./.test(s)) window.__loading[window.__step] = true; })
+          .observe(v, { childList: true, subtree: true, characterData: true }); return 1; })()`);
+      const step = (name, js) => page.eval(`(() => { window.__step = ${JSON.stringify(name)}; ${js}; return 1; })()`);
+      const settled = "!/loading\\.\\.\\./.test(document.getElementById('market-view').textContent)";
+      await step('search', "const i = document.getElementById('tp-find'); i.value = 'sword'; i.dispatchEvent(new Event('input', { bubbles: true }))");
+      await sleep(300); await page.waitFor(settled, 10000);
+      const shown = (await shownIds(page)).length;
+      await step('show more', "document.getElementById('tp-more').click()");
+      await sleep(300); await page.waitFor(settled, 10000);
+      assert.ok((await shownIds(page)).length > shown, 'Show more shows more');
+      await step('home', "document.getElementById('tp-find-clear').click()");
+      await sleep(300); await page.waitFor(settled, 10000);
+      // 24294 (Vial of Potent Blood) is not in Market Watch and not among the rows above: its price is not here yet.
+      await step('other tab', "const key = 'gw2-timer:v1:tp-favorites', value = '[24294]'; localStorage.setItem(key, value); window.dispatchEvent(new StorageEvent('storage', { key, newValue: value, storageArea: localStorage }))");
+      await sleep(300); await page.waitFor(settled, 10000);
+      const r = await page.eval("({ early: window.__early, loading: Object.keys(window.__loading).sort(), fav: document.getElementById('tp-home').textContent.includes('Vial of Potent Blood') })");
+      assert.ok(r.fav, 'the favorite starred in another tab is on the home');
+      assert.deepEqual(r.loading.filter((x) => x !== 'home'), ['other tab', 'search', 'show more'], 'each step asked for prices and said loading...');
+      assert.deepEqual(r.early, [], 'steps that said "not requested yet"');
     } finally { await page.close(); }
+  });
+
+  // v0.5.1: five fresh pages instead of one. A single timing failed once in Debian on a busy computer (64 ms; 20 more
+  // runs, half of them on v0.5.0, had a median of 26). tests/lib/speed.mjs says what is forgiven and what is not.
+  check('Trading Post: the item list is read and searched quickly at 6x CPU slowdown (an emulated slow device, not a real phone), on five fresh pages', async () => {
+    const parse = [], q = {};
+    for (let n = 0; n < 5; n++) {
+      const page = await open({ at: AT, api: api(), url: BASE + '#market', wait: false });
+      try {
+        await market(page);
+        await page.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+        const r = await page.eval(`(async () => { const txt = await (await fetch('data/tp-items.json')).text(); const t1 = performance.now();
+          const c = GW2Catalog.parse(txt).catalog; const t2 = performance.now(); const q = {};
+          for (const w of ['ec', 'ecto', 'glob of ecto', 'sword', 'iron sword', 'mystic coin']) { const a = performance.now(); GW2Catalog.search(c, { query: w }); q[w] = Math.round((performance.now() - a) * 10) / 10; }
+          return { parse: Math.round(t2 - t1), q }; })()`);
+        await page.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+        parse.push(r.parse);
+        for (const [w, ms] of Object.entries(r.q)) (q[w] = q[w] || []).push(ms);
+      } finally { await page.close(); }
+    }
+    console.log(`     6x CPU, five pages: item list parsed ${parse.join(', ')} ms; searches ${Object.entries(q).map(([w, ms]) => `"${w}" ${ms.join(', ')}`).join('; ')} ms`);
+    assert.equal(tooSlow(parse, { limit: 1000, mid: 900 }), '', 'reading the item list');
+    for (const [w, ms] of Object.entries(q)) assert.equal(tooSlow(ms, { limit: 50, mid: 45 }), '', `searching "${w}"`);
   });
 }

@@ -1,4 +1,4 @@
-# GW2 Timer v0.5.0
+# GW2 Timer v0.5.1
 
 Guild Wars 2 Boss & Meta Timers. A Guild Wars 2 timer that shows what is inside its scheduled window right now, what starts next, and when, in your local time, with a Trading Post explorer beside it. It is an unofficial fansite, made by [RadMage Labs](https://radmagelabs.com/).
 
@@ -53,6 +53,9 @@ Event Timers, from the top of the page down:
 **Events this timer covers**
 - A closed section under Schedule notes that lists every world boss and meta-event the timer follows, by region, with its map and how often it starts. It is part of the page itself, so it reads without JavaScript
 
+**Streamer Mode**
+- An overlay of the timers for OBS and similar programs, made in a dialog with a live preview. See [Streamer Mode](#streamer-mode)
+
 **Share and support**
 - Share, under the header's tagline, in the footer and in About, passes https://radmagelabs.com/gw2-timer/ to your device's share sheet, or copies it where there is none. It carries nothing of yours
 - Buy me a coffee opens [buymeacoffee.com/radmageirl](https://buymeacoffee.com/radmageirl) in a new tab, so reminders keep running in this one
@@ -62,9 +65,9 @@ Event Timers, from the top of the page down:
 The Trading Post mode (`#market` links straight to it) searches the items on the game's Trading Post and shows what ArenaNet's public API says about their prices. It needs no account and no API key.
 
 - **Home**: with nothing typed and no filter, the Trading Post opens on **Market Watch** and **Browse by type**. Market Watch is a fixed set of eight familiar items used in crafting, chosen by hand (Mystic Coin, Glob of Ectoplasm, Amalgamated Gemstone, Pile of Crystalline Dust, Vial of Powerful Blood, Orichalcum Ore, Ancient Wood Log and Bolt of Gossamer), with their highest buy order and lowest sell listing asked for when the home is shown: one request for their prices and one for their icons. It is not a ranking of the market. **Your favorites** shows your newest 8 favorites priced the same way, in the same request, with Show all for the rest. **Gem exchange** shows what 100 gold buys in gems and what 400 gems sell for, as ArenaNet's exchange quotes them when the home is shown (one request each); each direction is its own price, and the rate changes with the amount, so neither line is the other reversed. Browse by type shows the item list's 16 types with how many items each has; choosing one opens its results, and **Trading Post home** returns.
-- **Search** by name (every word, any order, accents ignored) or item id, and filter by type, rarity or your favorites. The list holds the 27,983 items that had a Trading Post price on November 15, 2026. It is updated by hand, so items added to the game since then cannot be found until the next update; the page says when the list was made.
+- **Search** by name (every word, any order, accents ignored) or item id, and filter by type, rarity or your favorites. The list holds the 28,004 items that had a Trading Post price on January 1, 2027 (UTC). It is updated by hand, so items added to the game since then cannot be found until the next update; the page says when the list was made.
 - **Prices** come from the API when you search (and Market Watch's when the home is shown): the highest buy order and the lowest sell listing, with how many units are wanted and listed, the spread between them, and a potential margin after fees. Every price says when this page received it; prices received over 5 minutes ago are marked stale, and over an hour ago, old. That time is the only one known: ArenaNet's answers carry none, so when ArenaNet last updated a price is not known, and ArenaNet lets a prices answer be reused for up to 2 minutes, so a price can date from before the time shown. When the API does not answer, or answers with something the page cannot read, the row says so and no price is shown in its place. Nothing is ever estimated from a missing price.
-- **Sorting** by a price says which items it ranks. Potential margin % ranks by the potential margin as a share of the highest buy order (what buying one costs); an item with no buy orders has no such share and comes after the ranked ones. Up to 1,000 matches, it loads every match's price first; over 1,000, it ranks only the prices loaded so far and says so. **Load whole market** asks for every price (140 requests, paced to stay inside the API's limits) only when you choose it, with progress and Cancel, and says whether the load was complete or partial. Only a complete load is called the whole market.
+- **Sorting** by a price says which items it ranks. Potential margin % ranks by the potential margin as a share of the highest buy order (what buying one costs); an item with no buy orders has no such share and comes after the ranked ones. Up to 1,000 matches, it loads every match's price first; over 1,000, it ranks only the prices loaded so far and says so. **Load whole market** asks for every price (141 requests, paced to stay inside the API's limits) only when you choose it, with progress and Cancel, and says whether the load was complete or partial. Only a complete load is called the whole market.
 - **Price filters** (the Price filters button): the highest buy order from and to, the lowest sell listing from and to, the potential margin at least (in coins and as a percentage of the highest buy order), and the total queued units wanted and listed, at least. Type amounts as coins: 2g 50s 10c, 75s, 40c. A filter is checked only against a price that is loaded, so there are three answers: an item passes, it does not, or it is not checked. Items that are not checked are listed after the ones that pass and marked as such, with why their price is missing (not loaded, on its way, or the API did not answer); they are never dropped and never counted as passing. The line under the sort gives the three counts. Up to 1,000 matches, every match's price is loaded first (at most 5 requests) and prices that are no longer current are asked for again; over 1,000, only the rows shown are priced and the page says so, until you narrow the search or choose **Load whole market**. The two quantity filters are on the totals ArenaNet reports for all buy orders and all sell listings, at any price: they do not say how much can be bought or sold near the best price (the order book in an item's details does). The filters are kept only while the page is open: not saved, not in the address.
 - **Item details** (`#market/item/<id>`): the highest buy order, the lowest sell listing, the potential margin (and its percentage of the highest buy order) and the break-even listing price first, then what selling now to the highest buy order or listing at the lowest sell listing would give you after fees, the potential margin, the order book, the chat code and a link to the item.
 - **Quantity calculator** (in item details, after you ask for the order book): 1, 5, 10, 50, 100 or any whole number up to 250 units, one Trading Post transaction. It walks the order book price by price for what buying or selling that many now would cost or bring, with the average price and the units taken at each price, and compares that with placing a buy order or a listing instead. Buying or selling now depends only on the order book still being as ArenaNet reported it; an order or a listing only might fill, and the page keeps the two apart. When the book holds fewer units than you ask for, it says so and works out nothing for the rest. When a sale crosses several prices, fees on the whole sale and fees on each price are both shown if they differ: ArenaNet does not publish which applies. **Return on cost** is the profit or loss divided by the cost, for the amount and the two ways chosen; the page shows the two numbers it is made of, both results when the two fee estimates differ, and for a buy order or a listing that it holds only if the order fills or the listing sells. The order book says when this page received it (ArenaNet lets an answer be reused for up to 20 minutes, and when ArenaNet last updated it is not known), is marked stale 5 minutes after that, and is asked for only when you press its button or Refresh; changing the amount asks for nothing. Repeated or unreadable rows in ArenaNet's answer are counted once or left out, said, and figures that reach them, or are worked out from them, are marked uncertain.
@@ -74,6 +77,90 @@ The Trading Post mode (`#market` links straight to it) searches the items on the
 ### Fees and margins are estimates
 
 The Trading Post takes a 5% listing fee and a 10% exchange fee, each at least 1 copper, as the Guild Wars 2 Wiki documents them. How a fraction of a copper is rounded is not published, so the page rounds to the nearest copper and calls every result after fees an estimate. A margin is potential, not profit: it assumes your buy order fills at the highest buy order and your listing sells at the lowest sell listing, before anyone undercuts you, and neither is certain. At a price of a few copper the two 1 copper minimums can take all of it, and the page says so. The break-even listing price is the lowest price at which listing one unit would give back at least the highest buy order after both fees, worked out with the same fees and rounding; it is an estimate for the same reasons.
+
+## Streamer Mode
+
+Overlays for OBS, or any other program with a browser source: any world boss or meta-event, a list
+of what is scheduled now and what comes next, the daily and weekly reset, and the time in Tyria, Cantha and
+Castora. Open **Streamer Mode** in the links at the top of the page or at the bottom, pick timers
+and a look, watch the live preview, and copy the address. Everything is in that address. There is
+no account and nothing to install, nothing is saved, and every browser source can have its own.
+
+### Add it to OBS
+
+1. In Streamer Mode, press **Copy OBS URL**, and note the recommended width and height shown under
+   the preview.
+2. In OBS, under **Sources**, choose **+** and then **Browser**.
+3. Paste the address into **URL**, and enter the **Width** and **Height**.
+4. Leave **Custom CSS** as OBS fills it in, and confirm.
+5. For another set of timers, add another browser source with its own address.
+
+The overlay is transparent unless you choose a background, updates by itself, and keeps counting
+if the connection drops. It starts again correctly when OBS does, and it works with "Shutdown
+source when not visible" and "Refresh browser source when scene becomes active" on or off.
+
+### Examples
+
+- The next world bosses and the daily reset:  
+  <https://radmagelabs.com/gw2-timer/overlay.html?v=1&events=next-world-boss,daily-reset>
+- Meta-events as a thin strip, on a dark background:  
+  <https://radmagelabs.com/gw2-timer/overlay.html?v=1&events=all-meta&layout=compact&bg=semi>
+- Only Tequatl, large, with an outline:  
+  <https://radmagelabs.com/gw2-timer/overlay.html?v=1&events=tequatl-the-sunless&font=36&fx=outline>
+
+### The address
+
+The dialog writes it for you. By hand, anything left out has its default, a value that isn't
+allowed falls back to it, and unknown timers are left out. Version 1 addresses keep working: timer
+ids are never renamed and these defaults never change.
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `v` | `1` | `1` | Version of the address format |
+| `events` | timer ids with commas between them, up to 24 | a few to start with | Which timers, in this order |
+| `layout` | `vertical`, `horizontal`, `compact` | `vertical` | How the timers are arranged |
+| `bg` | `transparent`, `semi`, `solid` | `transparent` | Background behind the timers |
+| `bgcolor` | 3 or 6 hex digits, without # | `0b0d12` | Background color for semi and solid |
+| `opacity` | 0 to 100 | `60` | How solid the semi background is, in percent |
+| `font` | 10 to 72 | `20` | Text size in pixels |
+| `color` | 3 or 6 hex digits, without # | `ffffff` | Text color |
+| `accent` | 3 or 6 hex digits, without # | the tracker's | Color of running timers, icons and the heading |
+| `gap` | 0 to 60 | `8` | Space between timers in pixels |
+| `pad` | 0 to 60 | `8` | Space around the timers in pixels |
+| `labels` | `1`, `0` | `1` | Timer names |
+| `details` | `1`, `0` | `1` | The second line: the place, the weather and the like |
+| `icons` | `1`, `0` | `1` | Icons |
+| `heading` | `1`, `0` | `0` | The tracker's name on top |
+| `fx` | `shadow`, `outline`, `none` | `shadow` | Shadow or outline that keeps text readable over a game |
+| `rows` | 1 to 10 | `3` | How many entries each list shows |
+| `brand` | `1`, `0` | `1` | The small radmagelabs.com line |
+
+The timers, by id:
+
+- **Lists:** `all-world-boss`, `all-meta`, `all-events` (what is on, then what is next),
+  `next-world-boss`, `next-meta`, `next-events`
+- **Resets and clocks:** `daily-reset`, `weekly-reset`, `tyria-time`, `cantha-time`,
+  `castora-time`
+- **Events:** the event's own id, the one in its address on the page (`#event/...`), such as
+  `tequatl-the-sunless`
+
+To find an id, tick the timer in the dialog and look at the address.
+
+### Good to know
+
+- The times are scheduled starts from the page's own schedule, not live state.
+- An event the page marks as unverified or disputed says Unverified in an overlay, and one to
+  check again says "May have changed".
+- Start times you changed with Adjust are kept in that browser, so an overlay shows the published
+  schedule.
+- The overlay corrects a wrong computer clock the way the page does.
+- The page rounds the seconds of a countdown down and the overlay rounds them up, so the two can
+  differ by one second.
+- A small radmagelabs.com line is shown by default. Turn off **Show RadMage Labs branding**
+  (`brand=0`) and it is gone, with no space left in its place.
+- An overlay stores nothing and contacts only the site it came from: it loads its files, then asks
+  for its own address every six hours to see whether there is a newer version, and to check the
+  clock. It is kept out of search results.
 
 ## Scheduled, not live
 
@@ -94,7 +181,7 @@ Reminders are a convenience for a page you keep open while you play. They are no
 
 ## Accuracy
 
-Schedule data is checked against ArenaNet's game update notes after major releases and about every two weeks. Each time has its sources recorded. Most agree across at least two independent sources.
+I read ArenaNet's game update notes for schedule changes, after major releases first. There is no fixed timetable: the footer shows the date of the last review. Each time has its sources recorded. Most come from the Guild Wars 2 Wiki and agree with a second written source, which is another wiki page or a timer based on the wiki.
 
 A few times carry a label:
 
@@ -107,7 +194,7 @@ A few times carry a label:
 
 The footer shows the schedule data revision and the last review date. Schedule notes, at the bottom of the page, has the counts for each label and lists the events that carry one.
 
-"Documented" means at least two independent written sources agree. That is a documentation check, not an in-game check: an event is "confirmed in game" only when its start was seen in game.
+"Documented" means the Guild Wars 2 Wiki gives the time and a second written source agrees. For 13 events that is another wiki page; for the other 18 it is qjv/event-timers, which is based on the wiki. So every Documented time rests on the wiki, and the second source catches copying mistakes rather than confirming the time independently. It is a documentation check, not an in-game check: an event is "confirmed in game" only when its start was seen in game.
 
 ## Changes
 
@@ -147,7 +234,7 @@ The same command writes the Events this timer covers list in `index.html` from t
 ## Sources
 
 - Schedule facts were checked against the [Guild Wars 2 Wiki](https://wiki.guildwars2.com/)'s event timer data and World boss page. Nothing was copied; the times are restated in my own format.
-- They were also compared with [qjv/event-timers](https://github.com/qjv/event-timers).
+- They were also compared with [qjv/event-timers](https://github.com/qjv/event-timers), which [says it is based on the wiki](https://raidcore.gg/gw2/addons/event-timers). It is not an independent source.
 - Waypoint codes come from the official [Guild Wars 2 API](https://wiki.guildwars2.com/wiki/API:Main).
 - Item names, ids and icons, and every price, come from the same API. Item names, ids and icons are ArenaNet's.
 - The Trading Post fees are as the Guild Wars 2 Wiki's Trading Post page documents them.

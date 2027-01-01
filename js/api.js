@@ -1,13 +1,16 @@
 // Requests to ArenaNet's public Guild Wars 2 API, for the Trading Post. Loaded only when the Trading Post is
 // opened. No key, no cookies, no referrer: plain GETs with nothing of the reader's.
 //
-// Every request goes through one queue that keeps well under the documented limits (wiki "API:Best practices":
-// a bucket of 300 per IP, refilled at 5 a second, then HTTP 429): at most `concurrency` requests in flight and
+// Every request goes through one queue that keeps well under the limits (wiki "API:Best practices": a bucket of
+// 300 per IP, refilled at 5 a second, then HTTP 429; the API's own header said 600 on 2026-12-31): at most `concurrency` requests in flight and
 // a token bucket of `perSec` a second with a burst of `burst`. Ids go in batches of 200, the API's own limit.
 // A request that times out, fails on the network, or is answered 429 or 5xx is tried again after a wait (2, 4,
 // then 8 seconds); a 429 also holds the whole queue for that wait. A 429 may come without CORS headers, so a
 // page sees it only as a network error: both are treated the same. Nothing here throws into the page: every
 // answer is { ok: true, data } or { ok: false, error }, and nothing is ever made up when the API does not answer.
+//
+// An order book is the one slow answer (up to 11 s on 2026-12-31, when a price took 4 s at most), so it has its own
+// limits: BOOK, 15 seconds a try and at most 3 tries, and it reports each try so the page can say what it is doing.
 //
 // createClient() takes its fetch, clock and timers, so the Node tests drive it on a fake clock.
 (function (root) {
@@ -18,6 +21,8 @@
   const SCHEMA = '2025-08-29T01:00:00Z';
   const BATCH = 200;
   const DEFAULTS = { perSec: 4, burst: 20, concurrency: 4, timeoutMs: 8000, backoff: [2000, 4000, 8000] };
+  /** One order book: longer to answer, fewer tries. At the very worst 51 s (3 x 15 s and the two waits), then an error. */
+  const BOOK = { timeoutMs: 15000, backoff: [2000, 4000] };
   /** The errors, worst first: the one a batch of requests reports is the worst of its parts. */
   const ERRORS = ['rate-limited', 'network', 'timeout', 'server', 'http', 'bad-data', 'aborted'];
 
@@ -67,7 +72,7 @@
         const ctl = typeof AbortController === 'function' ? new AbortController() : null;
         let finished = false, timedOut = false;
         const end = (r) => { if (finished) return; finished = true; cancel(timer); if (job.signal) job.signal.removeEventListener('abort', onAbort); resolve(r); };
-        const timer = later(() => { timedOut = true; if (ctl) ctl.abort(); end({ ok: false, error: 'timeout', retry: true }); }, o.timeoutMs);
+        const timer = later(() => { timedOut = true; if (ctl) ctl.abort(); end({ ok: false, error: 'timeout', retry: true }); }, job.timeoutMs);
         const onAbort = () => { if (ctl) ctl.abort(); end({ ok: false, error: 'aborted' }); };
         if (job.signal) job.signal.addEventListener('abort', onAbort);
         let req;
@@ -85,20 +90,25 @@
       });
     }
 
-    /** A GET of `path` with `params`, through the queue, tried again as described above. */
+    /**
+     * A GET of `path` with `params`, through the queue, tried again as described above. opts: signal, timeoutMs and
+     * backoff (in place of the client's own), and onRetry({ error, next, of }) before try `next` of `of`.
+     * A failure that was worth trying again says how many `tries` were made.
+     */
     function get(path, params, opts) {
-      const signal = opts && opts.signal;
+      const { signal, onRetry, timeoutMs = o.timeoutMs, backoff = o.backoff } = opts || {};
       const q = Object.entries(Object.assign({}, params, { v: SCHEMA })).map(([k, v]) => `${k}=${encodeURIComponent(String(v)).replace(/%2C/g, ',')}`).join('&');
       const url = `${o.base || BASE}${path}?${q}`;
       return new Promise((resolve) => {
         let tries = 0;
-        const job = { url, signal, done: resolve };
+        const job = { url, signal, timeoutMs, done: resolve };
         job.settle = (r) => {
-          if (r.ok || !r.retry || tries >= o.backoff.length || (signal && signal.aborted)) { const { retry, ...out } = r; resolve(out); return; }
-          const wait = o.backoff[tries++];
+          if (r.ok || !r.retry || tries >= backoff.length || (signal && signal.aborted)) { const { retry, ...out } = r; if (retry) out.tries = tries + 1; resolve(out); return; }
+          const wait = backoff[tries++];
           stats.retries++;
           if (r.error === 'rate-limited') pausedUntil = Math.max(pausedUntil, now() + wait);
           if (o.onRetry) o.onRetry({ error: r.error, wait, pausedUntil });
+          if (onRetry) onRetry({ error: r.error, next: tries + 1, of: backoff.length + 1 });
           later(() => { if (signal && signal.aborted) { resolve({ ok: false, error: 'aborted' }); return; } queue.push(job); pump(); }, wait);
         };
         if (signal && signal.aborted) { resolve({ ok: false, error: 'aborted' }); return; }
@@ -155,10 +165,10 @@
       prices: (ids, opts) => many('/v2/commerce/prices', ids, {}, priceRow, opts),
       /** Item records (/v2/items, English): icon, description, vendor value, chat code, flags. */
       items: (ids, opts) => many('/v2/items', ids, { lang: 'en' }, itemRow, opts),
-      /** One item's order book (/v2/commerce/listings): { ok, book: { buys, sells, dropped, at } }, { ok, notFound } or { ok: false, error }. */
+      /** One item's order book (/v2/commerce/listings): { ok, book: { buys, sells, dropped, at } }, { ok, notFound } or { ok: false, error, tries }. Its own limits: BOOK. */
       async listings(id, opts) {
         if (!Number.isSafeInteger(id) || id <= 0) return { ok: false, error: 'http' };
-        const r = await get('/v2/commerce/listings', { id }, opts);
+        const r = await get('/v2/commerce/listings', { id }, Object.assign({}, BOOK, opts));
         if (!r.ok) return r;
         if (r.notFound || !r.data) return { ok: true, notFound: true };
         const list = (a) => (Array.isArray(a) ? a.filter(tier) : []);
@@ -191,7 +201,7 @@
     };
   }
 
-  const Api = { BASE, SCHEMA, BATCH, DEFAULTS, ERRORS, createClient, chunks };
+  const Api = { BASE, SCHEMA, BATCH, DEFAULTS, BOOK, ERRORS, createClient, chunks };
   if (typeof module === 'object' && module.exports) module.exports = Api;
   else root.GW2Api = Api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
