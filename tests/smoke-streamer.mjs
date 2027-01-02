@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { inflateSync } from 'node:zlib';
+import { previewCheck } from './streamer-preview.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -306,6 +307,39 @@ export function streamerChecks(h) {
         }
         assert.deepEqual(await lowContrast(page, ['h2', 'p', 'label', 'legend', 'summary', 'button', 'a', 'li', 'strong', '.sm-note', '.sm-h'].map((x) => `${DLG} ${x}`).join(', ')), [], at);
         if (SHOTS) { await page.eval(`(() => { for (const d of document.querySelectorAll('${DLG} details')) d.open = d.matches('.sm-group:first-of-type'); document.querySelector('${DLG} .sm-body').scrollTop = 0; return 1; })()`); await settle(); await page.screenshot(join(SHOTS, `streamer-${w}-${theme}.png`)); }
+        assert.deepEqual(unexpected(page), []);
+      } finally { await page.close(); }
+    }
+  });
+
+  check('Streamer Mode: a preview taller than its box scrolls up and down and never sideways, with scroll bars that take width and ones that do not, and with every section open and closed', async () => {
+    // Enough timers to be taller than the box in every font: ten were not on a phone with Debian's (343 of 354 px).
+    const many = Source.groups.flatMap((g) => g.items).filter((i) => !i.list).slice(0, 20).map((i) => i.id).join(',');
+    for (const [width, height, mobile] of [[1280, 900, false], [500, 800, false], [390, 844, true], [320, 640, true]]) {
+      const page = await open({ at: AT, width, height, mobile });
+      try { await previewCheck(page, { many, few: 'daily-reset', bars: !mobile }); assert.deepEqual(unexpected(page), []); }
+      catch (e) { e.message = `${width} x ${height}${mobile ? ' phone' : ''}: ${e.message}`; throw e; }
+      finally { await page.close(); }
+    }
+  });
+
+  check('Streamer Mode: a section opened after the preview was measured brings the dialog a scroll bar and moves nothing in the preview', async () => {
+    const few = Source.groups.flatMap((g) => g.items).filter((i) => !i.list).slice(0, 3).map((i) => i.id).join(',');
+    for (const [width, height] of [[768, 900], [1280, 900]]) {
+      const page = await open({ at: AT, width, height, mobile: false });
+      try {
+        await openDialog(page);
+        const sections = (open) => page.eval(`(() => { for (const d of document.querySelectorAll('${DLG} details')) d.open = ${open}; return 1; })()`);
+        const read = () => page.eval(`(() => { const s = document.querySelector('.sm-stage'), b = document.querySelector('.sm-body'); return { over: s.scrollWidth - s.clientWidth, wide: s.clientWidth, scale: new DOMMatrix(getComputedStyle(document.querySelector('.sm-host')).transform).a, tall: b.scrollHeight > b.clientHeight }; })()`);
+        // Measured with every section closed, so that the dialog itself has nothing to scroll yet.
+        await sections(false);
+        await page.eval(`(() => { const n = document.querySelector('.sm-dialog input[aria-label="Overlay address to change"]'); document.querySelector('.sm-size strong').textContent = '';
+          n.value = '${BASE}overlay.html?v=1&events=${few}&layout=vertical&bg=transparent&font=40&brand=1'; n.closest('.sm-row').querySelector('button').click(); return 1; })()`);
+        await page.waitFor("/ x /.test(document.querySelector('.sm-size strong').textContent)"); await sections(false); await settle();
+        const closed = await read(); await sections(true); await settle(); const opened = await read();
+        assert.deepEqual([closed.tall, opened.tall], [false, true], `${width}: the dialog is short, then taller than its window: ${JSON.stringify([closed, opened])}`);
+        assert.ok(closed.over <= 0 && opened.over <= 0, `${width}: nothing sideways: ${JSON.stringify([closed, opened])}`);
+        assert.deepEqual([opened.wide, opened.scale], [closed.wide, closed.scale], `${width}: the preview keeps its room and its scale`);
         assert.deepEqual(unexpected(page), []);
       } finally { await page.close(); }
     }

@@ -22,7 +22,7 @@ dialog.sm-dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .sm-dialog .sm-head > div { flex: 1; min-width: 0; }
 .sm-dialog .sm-title { margin: 0; font-size: 19px; line-height: 1.25; color: var(--sm-text); }
 .sm-dialog .sm-lead { margin: 2px 0 0; font-size: 13px; color: var(--sm-dim); }
-.sm-dialog .sm-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; padding: 14px 18px 18px; }
+.sm-dialog .sm-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; padding: 14px 18px 18px; }
 .sm-dialog .sm-side { position: sticky; top: 0; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .sm-dialog .sm-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
 .sm-dialog .sm-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 18px 12px; border-top: 1px solid var(--sm-line); }
@@ -56,7 +56,7 @@ dialog.sm-dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .sm-dialog .sm-more > summary { padding: 6px 0; cursor: pointer; font-size: 14px; color: var(--sm-text); }
 .sm-dialog .sm-more > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 10px; }
 .sm-dialog .sm-about { margin: 0 10px 6px; }
-.sm-dialog .sm-stage { position: relative; margin: 6px 0 4px; max-height: 42vh; min-height: 96px; overflow: auto; overscroll-behavior: contain; padding: 10px; border: 1px solid var(--sm-line); border-radius: 8px; }
+.sm-dialog .sm-stage { position: relative; margin: 6px 0 4px; max-height: 42vh; min-height: 96px; overflow: hidden auto; overscroll-behavior: contain; padding: 10px; border: 1px solid var(--sm-line); border-radius: 8px; }
 .sm-dialog .sm-stage[data-scene="dark"] { background: linear-gradient(160deg, #1d2a35, #3a2d26 60%, #15181d); }
 .sm-dialog .sm-stage[data-scene="bright"] { background: linear-gradient(160deg, #9fc6e6, #e9e3c8 55%, #86a865); }
 .sm-dialog .sm-stage[data-scene="check"] { background: repeating-conic-gradient(#8a8a8a 0% 25%, #b5b5b5 0% 50%) 0 0 / 20px 20px; }
@@ -292,11 +292,22 @@ dialog.sm-dialog::backdrop { background: rgba(0, 0, 0, .6); }
       say(ok ? `Copied. In OBS, set the browser source to ${size.width} x ${size.height}.` : 'Copying is blocked here. The address is selected: press Ctrl+C.');
     }
 
+    /**
+     * Scales the preview into its box. One that is taller than the box brings a scroll bar, and where that takes
+     * width, the preview is scaled once more, into what is left. Once is enough: it only gets smaller, and the
+     * dialog's own scroll bar always has its room (.sm-body), so a section or a note that opens moves nothing.
+     */
     function place() {
-      const room = Math.max(60, stage.clientWidth - 20), k = Math.min(1, room / size.width);
+      const full = stage.offsetWidth - 2 * stage.clientLeft; // the width without a scroll bar, whether there is one now or not
+      let k = draw(full);
+      if (stage.clientWidth < full) k = draw(stage.clientWidth);
+      scaleNote.textContent = k < 1 ? `Shown at ${Math.round(k * 100)}% of its size to fit here.` : '';
+    }
+    function draw(width) {
+      const k = Math.min(1, Math.max(60, width - 20) / size.width);
       host.style.width = `${size.width}px`; host.style.height = `${size.height}px`; host.style.transform = k < 1 ? `scale(${k})` : 'none';
       fit.style.width = `${Math.floor(size.width * k)}px`; fit.style.height = `${Math.ceil(size.height * k)}px`;
-      scaleNote.textContent = k < 1 ? `Shown at ${Math.round(k * 100)}% of its size to fit here.` : '';
+      return k;
     }
     function resize() {
       size = S.recommend(measureRoot, source, config, now());

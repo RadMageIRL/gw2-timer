@@ -1,4 +1,4 @@
-# GW2 Timer v0.5.1
+# GW2 Timer v0.5.2
 
 Guild Wars 2 Boss & Meta Timers. A Guild Wars 2 timer that shows what is inside its scheduled window right now, what starts next, and when, in your local time, with a Trading Post explorer beside it. It is an unofficial fansite, made by [RadMage Labs](https://radmagelabs.com/).
 

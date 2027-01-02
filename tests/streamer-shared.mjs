@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** The shared files as released. A fix is made once, goes to every tracker, and changes these. */
-const FILES = { 'streamer-core.js': 'fd83ec0672b5dcf95d77afafdedc9d7d71b67fc702861ecd1f27c3fa5bd3b162', 'streamer-dialog.js': 'bf2894fdb69a97fb93396af88ffd57c8aac411d0ea091abf877738f617982824', 'overlay.js': 'e2a7aea81b474f94e6579b23d95e5261da80d96d8c39afdd31dd50356880e982' };
+const FILES = { 'streamer-core.js': 'fd83ec0672b5dcf95d77afafdedc9d7d71b67fc702861ecd1f27c3fa5bd3b162', 'streamer-dialog.js': '1ea561121a7805567d5320eb0635643a84c63c80aa0d88d5e1cc1eb15aee5c31', 'overlay.js': 'e2a7aea81b474f94e6579b23d95e5261da80d96d8c39afdd31dd50356880e982' };
 /** What starts the overlay page where nothing is bundled. */
 export const SHARED = Object.keys(FILES);
 

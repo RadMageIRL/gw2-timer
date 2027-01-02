@@ -128,7 +128,7 @@ const unexpected = (page, allow = []) => page.problems.filter((p) => !allow.some
 check('desktop load at 23:50 UTC in Chicago: header, footer, Scheduled now and Coming up are right', async () => {
   const page = await open({ at: utc('2026-10-25T23:50:00Z') });
   try {
-    assert.equal(await page.eval('document.title'), 'GW2 Timer | Unofficial Guild Wars 2 Fansite');
+    assert.equal(await page.eval('document.title'), 'GW2 Timer: Guild Wars 2 World Boss & Meta Timers | Fansite');
     assert.equal(await text(page, '.brand .tag'), `v${VERSION} · Guild Wars 2 Boss & Meta Timers · RadMage Labs`);
     assert.equal(await text(page, '#now-title'), 'Scheduled now');
     assert.equal(await text(page, '#revision'), `Schedule r${DATA.meta.datasetRevision} · reviewed ${fmtDay(DATA.meta.reviewedOn)}`);
@@ -636,7 +636,7 @@ check('Share and Buy me a coffee, as on FFXI Timer: in the header, footer and Ab
     await click(page, '.topbar [data-share]'); await settle();
     await click(page, '.site-footer [data-share]'); await settle();
     let s = await state();
-    const sheet = [CANONICAL, 'GW2 Timer | Unofficial Guild Wars 2 Fansite'];
+    const sheet = [CANONICAL, 'GW2 Timer: Guild Wars 2 World Boss & Meta Timers | Fansite'];
     assert.deepEqual([s.shared, s.copied], [[sheet, sheet], []], 'the share sheet, twice; nothing copied');
     // The reader closes the sheet: nothing happens. The sheet fails: the address is copied instead.
     await page.eval("window.__mode = 'AbortError'"); await click(page, '.topbar [data-share]'); await settle();
@@ -664,6 +664,21 @@ check('Share and Buy me a coffee, as on FFXI Timer: in the header, footer and Ab
     assert.deepEqual(r, [36, 36, 36]);
     assert.equal(await page.eval("document.querySelector('.topbar .share-links').getBoundingClientRect().top >= document.querySelector('.brand .tag').getBoundingClientRect().bottom"), true, 'under the tagline');
   } finally { await page.close(); }
+});
+
+check('Streamer Tools: the footer link is seen, can be tapped and stays inside the page from 320 to 1280 px, and asks for nothing until it is used', async () => {
+  for (const [width, mobile] of [[320, true], [390, true], [768, false], [1280, false]]) {
+    const page = await open({ at: utc('2026-10-25T23:50:00Z'), width, height: 800, mobile });
+    try {
+      const r = await page.eval(`(() => { const all = [...document.querySelectorAll('.site-footer a')].filter((a) => a.textContent.trim() === 'Streamer Tools'), a = all[0]; if (!a) return null; a.scrollIntoView({ block: 'center' });
+        const b = a.getBoundingClientRect(), top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return { n: all.length, href: a.href, target: a.target, seen: a.checkVisibility(), on: top === a, inside: b.left >= 0 && b.right <= innerWidth, tall: Math.round(b.height), over: document.documentElement.scrollWidth - innerWidth }; })()`);
+      assert.ok(r, `${width} px: no link`);
+      assert.deepEqual({ ...r, tall: !mobile || r.tall >= 36, over: r.over <= 0 }, { n: 1, href: 'https://radmagelabs.com/streamer-tools/', target: '', seen: true, on: true, inside: true, tall: true, over: true }, `${width} px: ${JSON.stringify(r)}`);
+      assert.ok(!page.requests.some((u) => String(u.url || u).includes('streamer-tools')), `${width} px: not asked for`);
+      assert.deepEqual(unexpected(page), []);
+    } finally { await page.close(); }
+  }
 });
 
 check('on a 390 px phone nothing scrolls sideways and every control is at least 36 px tall', async () => {
@@ -1542,7 +1557,7 @@ check('Link: the details fit a 320, 360 and 390 px phone and a desktop: no sidew
 // ---- v0.3.0 Phase E: reminders on the page ----
 
 const MIN = 60000, DAY = 86400000;
-const TITLE = 'GW2 Timer | Unofficial Guild Wars 2 Fansite';
+const TITLE = 'GW2 Timer: Guild Wars 2 World Boss & Meta Timers | Fansite';
 const RSET = 'gw2-timer:v1:reminders', RDONE = 'gw2-timer:v1:reminded';
 const ON = { on: true, lead: 10, notify: false };
 // Tequatl, Admiral Taidha Covington, Kaineng Blackout and Defense of Amnytas all start then (7:00 PM in Chicago).

@@ -910,11 +910,12 @@ test('the page is in the v0.2.0 order, with the event index after Schedule notes
 // ---- Search metadata, structured data, headings, links and loading ----
 
 // ArenaNet's Content Use Policy (last updated 2025-10-28): fan sites must be labeled as such, "including in the browser
-// title bar". Approved by Dos 2026-11-16: "GW2 Timer | Unofficial Guild Wars 2 Fansite".
-test('the title says GW2 Timer and Guild Wars 2 and labels the site an unofficial fansite, as ArenaNet asks of fan sites, with no version, in 60 characters or less', () => {
+// title bar", with a label such as "fansite" (read again 2027-01-01). Approved by Dos 2027-01-01: the title below.
+test('the title says GW2 Timer and Guild Wars 2 and labels the site a fansite, as ArenaNet asks of fan sites, with no version, in 60 characters or less', () => {
   const t = pageTitle();
-  assert.equal(t, 'GW2 Timer | Unofficial Guild Wars 2 Fansite');
-  for (const w of ['GW2 Timer', 'Guild Wars 2', 'Unofficial', 'Fansite']) assert.ok(t.includes(w), w);
+  assert.equal(t, 'GW2 Timer: Guild Wars 2 World Boss & Meta Timers | Fansite');
+  for (const w of ['GW2 Timer', 'Guild Wars 2', 'World Boss', 'Meta']) assert.ok(t.includes(w), w);
+  assert.ok(t.endsWith(' | Fansite'), 'the fansite label');
   assert.ok(t.length <= 60, `${t.length} characters`);
   assert.ok(!/\bv?\d+\.\d+/.test(t), 'no version number');
   assert.equal(html.split('<title>').length - 1, 1, 'one title');
@@ -929,7 +930,7 @@ test('one canonical URL, and Open Graph and the JSON-LD point at the same addres
 test('the description and the link preview metadata are complete and agree with each other', () => {
   const d = meta('description');
   assert.ok(d.length >= 70 && d.length <= 160, `description is ${d.length} characters`);
-  for (const w of ['world boss', 'meta-event', 'local time', 'reminders', 'calendar export', 'Trading Post']) assert.ok(d.startsWith('Guild Wars 2 ') && d.includes(w), `${w}: ${d}`);
+  for (const w of ['world boss', 'meta-event', 'local time', 'reminders', 'calendar export', 'Trading Post', 'OBS overlay']) assert.ok(d.startsWith('Guild Wars 2 ') && d.includes(w), `${w}: ${d}`);
   assert.ok(!/\bv?\d+\.\d+/.test(d), 'no version number');
   assert.equal(meta('og:type'), 'website');
   assert.equal(meta('og:site_name'), 'RadMage Labs');
@@ -975,9 +976,15 @@ test('links: local files exist, every #fragment has its target, and RadMage Labs
   for (const r of refs.filter((x) => x.startsWith('#event/'))) assert.ok(EV.has(r.slice('#event/'.length)), r);
   const labs = refs.filter((x) => x.startsWith('https://radmagelabs.com/') && !x.startsWith('https://radmagelabs.com/assets/'));
   assert.ok(labs.length >= 4, labs.join(' '));
-  for (const r of labs) assert.ok([CANONICAL, 'https://radmagelabs.com/', 'https://radmagelabs.com/ffxi/', 'https://radmagelabs.com/ffxiv/', 'https://radmagelabs.com/d4/'].includes(r), r);
+  for (const r of labs) assert.ok([CANONICAL, 'https://radmagelabs.com/', 'https://radmagelabs.com/ffxi/', 'https://radmagelabs.com/ffxiv/', 'https://radmagelabs.com/d4/', 'https://radmagelabs.com/streamer-tools/'].includes(r), r);
   assert.ok(!refs.some((x) => /github\.io/.test(x)), 'no links to github.io copies');
   assert.ok(refs.filter((x) => /^https?:/.test(x)).every((x) => x.startsWith('https://')), 'https only');
+});
+test('the footer has one plain link to Streamer Tools, in the same tab, beside Streamer Mode, and the page has no other', () => {
+  const link = '<a href="https://radmagelabs.com/streamer-tools/" title="Overlays of all my trackers for OBS">Streamer Tools</a>';
+  const footer = html.slice(html.indexOf('<footer class="site-footer">'), html.indexOf('</footer>'));
+  assert.ok(footer.includes(`>Streamer Mode</button> · ${link}</p>`), 'beside Streamer Mode');
+  assert.equal(html.split('radmagelabs.com/streamer-tools').length - 1, 1, 'once in the page');
 });
 test('loading: the stylesheet, then the scripts deferred in the head in order, app.js holding the first paint, then the theme script; none in the body', () => {
   const head = html.slice(0, html.indexOf('</head>')), body = html.slice(html.indexOf('<body'));

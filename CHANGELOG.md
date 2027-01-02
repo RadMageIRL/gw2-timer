@@ -4,6 +4,22 @@ Every version of GW2 Timer and what changed in it, newest first. Dates are the d
 
 The schedule data has its own revision numbers (r1, r2, ...), listed under "Schedule data" below. A revision is either a **schedule change** (a start time, cycle or event added or removed) or **metadata only** (a label, note or verification status changed; no time moved).
 
+## v0.5.2 (2027-01-02)
+
+One correction in Streamer Mode's dialog, a link to Streamer Tools, and a new page title. No event time, Trading Post function, saved setting or overlay address changes, overlays already in OBS go on as they are, and the schedule data is still r1.
+
+Added
+- A Streamer Tools link in the footer, to the page on radmagelabs.com that lists the OBS overlays of all my trackers.
+
+Changed
+- The page title is "GW2 Timer: Guild Wars 2 World Boss & Meta Timers | Fansite". It says what the page does and keeps the fansite label that ArenaNet asks for in the browser title bar. The description that search engines and link previews show now names the OBS overlay.
+
+Fixed
+- The preview in Streamer Mode no longer scrolls sideways when a scroll bar takes some of its width, as it could with several timers or large text. It now scrolls up and down only. Overlays in OBS never had this fault.
+
+Maintenance tools
+- The browser tests now check the preview in short and tall sizes, with scroll bars that take width and ones that do not, and with every section of the dialog open and closed.
+
 ## v0.5.1 (2027-01-01)
 
 Streamer Mode, which shows the timers as an overlay in OBS, and maintenance: a fresh item list, more patience with slow order books, and plainer words about where the times come from. Nothing new is saved, settings and favorites carry over unchanged, and no event time moved: the schedule data is still r1.
